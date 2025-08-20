@@ -1,0 +1,686 @@
+{% extends "base.html" %}
+
+{% block content %}
+    <!-- Navigation Tabs -->
+    <div class="container mx-auto px-4 mb-8">
+        <div class="flex flex-wrap justify-center gap-2 mb-6">
+            <button class="tab-button active px-6 py-3 rounded-lg bg-gray-200 hover:bg-blue-500 hover:text-white transition" onclick="showTab('calculadora')">
+                <i class="fas fa-calculator mr-2"></i>Calculadora
+            </button>
+            <button class="tab-button px-6 py-3 rounded-lg bg-gray-200 hover:bg-blue-500 hover:text-white transition" onclick="showTab('quadro')">
+                <i class="fas fa-th-large mr-2"></i>Quadro
+            </button>
+            <button class="tab-button px-6 py-3 rounded-lg bg-gray-200 hover:bg-blue-500 hover:text-white transition" onclick="showTab('execucao')">
+                <i class="fas fa-tools mr-2"></i>Guia de Execução
+            </button>
+            <button class="tab-button px-6 py-3 rounded-lg bg-gray-200 hover:bg-blue-500 hover:text-white transition" onclick="showTab('tabelas')">
+                <i class="fas fa-table mr-2"></i>Tabelas NBR
+            </button>
+            <button class="tab-button px-6 py-3 rounded-lg bg-gray-200 hover:bg-blue-500 hover:text-white transition" onclick="showTab('checklist')">
+                <i class="fas fa-check-square mr-2"></i>Checklist
+            </button>
+            <button class="tab-button px-6 py-3 rounded-lg bg-gray-200 hover:bg-blue-500 hover:text-white transition" onclick="showTab('projeto')">
+                <i class="fas fa-home mr-2"></i>Projeto Rápido
+            </button>
+        </div>
+    </div>
+
+    <!-- Tab Contents -->
+    <div class="container mx-auto px-4">
+        
+        <!-- Calculadora de Cabos -->
+        <div id="calculadora" class="tab-content active">
+            <div class="bg-white rounded-lg shadow-lg p-6 mb-6">
+                <h2 class="text-2xl font-bold mb-6 text-blue-800 flex items-center">
+                    <i class="fas fa-calculator mr-3"></i>Calculadora de Dimensionamento Completo
+                </h2>
+                
+                <div class="grid lg:grid-cols-3 gap-8">
+                    <div class="lg:col-span-1">
+                        <h3 class="text-lg font-semibold mb-4">Dados de Entrada</h3>
+                        <form id="calc-form" class="space-y-4">
+                            <div>
+                                <label class="block text-sm font-medium mb-2">Tipo de Carga</label>
+                                <select id="tipo-carga" class="w-full p-3 border rounded-lg focus:ring-2 focus:ring-blue-500" onchange="atualizarPotenciaDefault()">
+                                    <option value="iluminacao">Iluminação</option>
+                                    <option value="tomadas">Tomadas de Uso Geral</option>
+                                    <option value="chuveiro">Chuveiro Elétrico</option>
+                                    <option value="ar-condicionado">Ar Condicionado</option>
+                                    <option value="forno">Forno/Micro-ondas</option>
+                                    <option value="personalizado">Personalizado</option>
+                                </select>
+                            </div>
+                            
+                            <div>
+                                <label class="block text-sm font-medium mb-2">Potência (W)</label>
+                                <input type="number" id="potencia" class="w-full p-3 border rounded-lg focus:ring-2 focus:ring-blue-500" placeholder="Ex: 2200">
+                            </div>
+                            
+                            <div>
+                                <label class="block text-sm font-medium mb-2">Quantidade de Receptores/Pontos</label>
+                                <input type="number" id="quantidade-receptores" class="w-full p-3 border rounded-lg focus:ring-2 focus:ring-blue-500" placeholder="Ex: 4" min="1" value="1" onchange="calcularPotenciaTotal()">
+                                <p class="text-xs text-gray-600 mt-1">Para tomadas: qtd de tomadas | Para iluminação: qtd de pontos</p>
+                            </div>
+                            
+                            <div>
+                                <label class="block text-sm font-medium mb-2">Tensão (V)</label>
+                                <select id="tensao" class="w-full p-3 border rounded-lg focus:ring-2 focus:ring-blue-500">
+                                    <option value="127">127V (Monofásico)</option>
+                                    <option value="220">220V (Monofásico/Bifásico)</option>
+                                    <option value="380">380V (Trifásico)</option>
+                                </select>
+                            </div>
+                            
+                            <div>
+                                <label class="block text-sm font-medium mb-2">Distância (m)</label>
+                                <input type="number" id="distancia" class="w-full p-3 border rounded-lg focus:ring-2 focus:ring-blue-500" placeholder="Ex: 15" step="0.1">
+                            </div>
+                            
+                            <div>
+                                <label class="block text-sm font-medium mb-2">Tipo de Instalação</label>
+                                <select id="instalacao" class="w-full p-3 border rounded-lg focus:ring-2 focus:ring-blue-500">
+                                    <option value="A1">A1 - Condutor isolado em eletroduto embutido</option>
+                                    <option value="A2">A2 - Cabo multipolar em eletroduto embutido</option>
+                                    <option value="B1">B1 - Condutor isolado em eletroduto aparente</option>
+                                    <option value="B2">B2 - Cabo multipolar em eletroduto aparente</option>
+                                    <option value="C">C - Cabos em bandeja não perfurada</option>
+                                    <option value="D">D - Cabos em bandeja perfurada</option>
+                                    <option value="E">E - Cabos ao ar livre</option>
+                                    <option value="F">F - Cabos enterrados</option>
+                                </select>
+                            </div>
+                            
+                            <div>
+                                <label class="block text-sm font-medium mb-2">Número de Cabos Agrupados</label>
+                                <select id="agrupamento" class="w-full p-3 border rounded-lg focus:ring-2 focus:ring-blue-500">
+                                    <option value="1">1 cabo</option>
+                                    <option value="2">2 cabos</option>
+                                    <option value="3">3 cabos</option>
+                                    <option value="4">4 cabos</option>
+                                    <option value="5">5 cabos</option>
+                                    <option value="6">6 cabos</option>
+                                    <option value="9">7-9 cabos</option>
+                                    <option value="12">10-12 cabos</option>
+                                    <option value="16">13-16 cabos</option>
+                                    <option value="20">17-20 cabos</option>
+                                </select>
+                            </div>
+                            
+                            <button type="button" onclick="calcularCabo()" class="w-full bg-blue-600 text-white py-3 rounded-lg hover:bg-blue-700 transition font-semibold">
+                                <i class="fas fa-calculator mr-2"></i>Calcular Dimensionamento
+                            </button>
+                        </form>
+                    </div>
+                    
+                    <div class="lg:col-span-2">
+                        <h3 class="text-lg font-semibold mb-4">Resultados Completos</h3>
+                        <div id="resultados" class="resultado-box p-6 rounded-lg border-2 border-blue-200">
+                            <p class="text-gray-600 text-center">Preencha os dados e clique em "Calcular" para ver os resultados</p>
+                        </div>
+                        
+                        <!-- Gráfico de Comparação -->
+                        <div class="mt-6">
+                            <h4 class="text-lg font-semibold mb-3">Comparação de Seções</h4>
+                            <div style="height: 300px;">
+                                <canvas id="graficoSecoes"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Quadro Elétrico -->
+        <div id="quadro" class="tab-content">
+            <div class="bg-white rounded-lg shadow-lg p-6 mb-6">
+                <h2 class="text-2xl font-bold mb-6 text-blue-800 flex items-center">
+                    <i class="fas fa-th-large mr-3"></i>Dimensionamento do Quadro Elétrico
+                </h2>
+                
+                <div class="grid lg:grid-cols-2 gap-8">
+                    <div>
+                        <h3 class="text-lg font-semibold mb-4">Circuitos do Quadro</h3>
+                        <div id="circuitos-lista" class="space-y-4">
+                            <!-- Circuitos serão adicionados dinamicamente -->
+                        </div>
+                        
+                        <button onclick="adicionarCircuito()" class="mt-4 bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700 transition">
+                            <i class="fas fa-plus mr-2"></i>Adicionar Circuito
+                        </button>
+                    </div>
+                    
+                    <div>
+                        <h3 class="text-lg font-semibold mb-4">Resumo do Quadro</h3>
+                        <div id="resumo-quadro" class="bg-gray-50 p-4 rounded-lg">
+                            <p class="text-gray-600">Adicione circuitos para ver o resumo</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Guia de Execução -->
+        <div id="execucao" class="tab-content">
+            <div class="bg-white rounded-lg shadow-lg p-6 mb-6">
+                <h2 class="text-2xl font-bold mb-6 text-blue-800 flex items-center">
+                    <i class="fas fa-tools mr-3"></i>Guia de Execução do Projeto Elétrico
+                </h2>
+                
+                <div class="space-y-8">
+                    <!-- Etapa 1: Planejamento -->
+                    <div class="step-card bg-blue-50 p-6 rounded-lg border-l-4 border-blue-500">
+                        <h3 class="text-xl font-semibold mb-4 flex items-center">
+                            <span class="bg-blue-500 text-white w-8 h-8 rounded-full flex items-center justify-center text-sm mr-3">1</span>
+                            Planejamento e Projeto
+                        </h3>
+                        <div class="grid md:grid-cols-2 gap-6">
+                            <div>
+                                <h4 class="font-semibold mb-3">Levantamento de Cargas</h4>
+                                <ul class="space-y-2 text-sm">
+                                    <li class="flex items-start"><i class="fas fa-check text-green-600 mt-1 mr-2"></i>Listar todos os equipamentos e suas potências</li>
+                                    <li class="flex items-start"><i class="fas fa-check text-green-600 mt-1 mr-2"></i>Definir localização de pontos de iluminação</li>
+                                    <li class="flex items-start"><i class="fas fa-check text-green-600 mt-1 mr-2"></i>Determinar posição das tomadas</li>
+                                    <li class="flex items-start"><i class="fas fa-check text-green-600 mt-1 mr-2"></i>Identificar circuitos específicos (chuveiro, ar-cond.)</li>
+                                </ul>
+                            </div>
+                            <div class="diagram-box p-4 rounded-lg">
+                                <h4 class="font-semibold mb-2">Símbolos Básicos</h4>
+                                <div class="grid grid-cols-2 gap-2 text-xs">
+                                    <div class="flex items-center"><span class="text-2xl mr-2">💡</span>Ponto de Luz</div>
+                                    <div class="flex items-center"><span class="text-2xl mr-2">🔌</span>Tomada</div>
+                                    <div class="flex items-center"><span class="text-2xl mr-2">🔄</span>Interruptor</div>
+                                    <div class="flex items-center"><span class="text-2xl mr-2">📦</span>Quadro</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Etapa 2: Dimensionamento -->
+                    <div class="step-card bg-green-50 p-6 rounded-lg border-l-4 border-green-500">
+                        <h3 class="text-xl font-semibold mb-4 flex items-center">
+                            <span class="bg-green-500 text-white w-8 h-8 rounded-full flex items-center justify-center text-sm mr-3">2</span>
+                            Dimensionamento dos Componentes
+                        </h3>
+                        <div class="grid md:grid-cols-3 gap-4">
+                            <div>
+                                <h4 class="font-semibold mb-2">Cabos</h4>
+                                <ul class="text-sm space-y-1">
+                                    <li>• Calcular corrente de projeto</li>
+                                    <li>• Verificar capacidade de condução</li>
+                                    <li>• Calcular queda de tensão</li>
+                                    <li>• Aplicar fatores de correção</li>
+                                </ul>
+                            </div>
+                            <div>
+                                <h4 class="font-semibold mb-2">Proteções</h4>
+                                <ul class="text-sm space-y-1">
+                                    <li>• Disjuntores gerais</li>
+                                    <li>• Disjuntores por circuito</li>
+                                    <li>• Dispositivos DR</li>
+                                    <li>• Proteção contra surtos</li>
+                                </ul>
+                            </div>
+                            <div>
+                                <h4 class="font-semibold mb-2">Aterramento</h4>
+                                <ul class="text-sm space-y-1">
+                                    <li>• Eletrodo de aterramento</li>
+                                    <li>• Condutor de proteção</li>
+                                    <li>• Equipotencialização</li>
+                                    <li>• Medição de resistência</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Etapa 3: Instalação -->
+                    <div class="step-card bg-yellow-50 p-6 rounded-lg border-l-4 border-yellow-500">
+                        <h3 class="text-xl font-semibold mb-4 flex items-center">
+                            <span class="bg-yellow-500 text-white w-8 h-8 rounded-full flex items-center justify-center text-sm mr-3">3</span>
+                            Execução da Instalação
+                        </h3>
+                        <div class="grid md:grid-cols-2 gap-6">
+                            <div>
+                                <h4 class="font-semibold mb-3">Sequência de Instalação</h4>
+                                <ol class="space-y-2 text-sm">
+                                    <li class="flex items-start"><span class="bg-yellow-500 text-white w-5 h-5 rounded-full flex items-center justify-center text-xs mr-2 mt-0.5">1</span>Instalação do quadro elétrico</li>
+                                    <li class="flex items-start"><span class="bg-yellow-500 text-white w-5 h-5 rounded-full flex items-center justify-center text-xs mr-2 mt-0.5">2</span>Passagem dos eletrodutos</li>
+                                    <li class="flex items-start"><span class="bg-yellow-500 text-white w-5 h-5 rounded-full flex items-center justify-center text-xs mr-2 mt-0.5">3</span>Enfiação dos condutores</li>
+                                    <li class="flex items-start"><span class="bg-yellow-500 text-white w-5 h-5 rounded-full flex items-center justify-center text-xs mr-2 mt-0.5">4</span>Instalação de dispositivos</li>
+                                    <li class="flex items-start"><span class="bg-yellow-500 text-white w-5 h-5 rounded-full flex items-center justify-center text-xs mr-2 mt-0.5">5</span>Conexões e acabamentos</li>
+                                </ol>
+                            </div>
+                            <div>
+                                <h4 class="font-semibold mb-3">Cuidados Especiais</h4>
+                                <ul class="space-y-2 text-sm">
+                                    <li class="flex items-start"><i class="fas fa-exclamation-triangle text-yellow-600 mt-1 mr-2"></i>Desligar energia antes de iniciar</li>
+                                    <li class="flex items-start"><i class="fas fa-exclamation-triangle text-yellow-600 mt-1 mr-2"></i>Usar EPIs adequados</li>
+                                    <li class="flex items-start"><i class="fas fa-exclamation-triangle text-yellow-600 mt-1 mr-2"></i>Verificar polaridade das conexões</li>
+                                    <li class="flex items-start"><i class="fas fa-exclamation-triangle text-yellow-600 mt-1 mr-2"></i>Testar isolação antes de energizar</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Etapa 4: Testes -->
+                    <div class="step-card bg-purple-50 p-6 rounded-lg border-l-4 border-purple-500">
+                        <h3 class="text-xl font-semibold mb-4 flex items-center">
+                            <span class="bg-purple-500 text-white w-8 h-8 rounded-full flex items-center justify-center text-sm mr-3">4</span>
+                            Testes e Verificações
+                        </h3>
+                        <div class="grid md:grid-cols-3 gap-4">
+                            <div>
+                                <h4 class="font-semibold mb-2">Testes Obrigatórios</h4>
+                                <ul class="text-sm space-y-1">
+                                    <li>• Continuidade dos condutores</li>
+                                    <li>• Resistência de isolação</li>
+                                    <li>• Resistência de aterramento</li>
+                                    <li>• Funcionamento do DR</li>
+                                </ul>
+                            </div>
+                            <div>
+                                <h4 class="font-semibold mb-2">Instrumentos</h4>
+                                <ul class="text-sm space-y-1">
+                                    <li>• Multímetro</li>
+                                    <li>• Megôhmetro</li>
+                                    <li>• Terrômetro</li>
+                                    <li>• Testador de DR</li>
+                                </ul>
+                            </div>
+                            <div>
+                                <h4 class="font-semibold mb-2">Documentação</h4>
+                                <ul class="text-sm space-y-1">
+                                    <li>• ART do projeto</li>
+                                    <li>• Relatório de testes</li>
+                                    <li>• Manual do usuário</li>
+                                    <li>• Certificado de conformidade</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tabelas NBR -->
+        <div id="tabelas" class="tab-content">
+            <div class="bg-white rounded-lg shadow-lg p-6 mb-6">
+                <h2 class="text-2xl font-bold mb-6 text-blue-800 flex items-center">
+                    <i class="fas fa-table mr-3"></i>Tabelas de Referência NBR 5410
+                </h2>
+                
+                <div class="space-y-8">
+                    <!-- Tabela de Capacidade de Corrente -->
+                    <div>
+                        <h3 class="text-xl font-semibold mb-4">Capacidade de Condução de Corrente</h3>
+                        <div class="overflow-x-auto">
+                            <table class="tabela-nbr w-full border-collapse border border-gray-300">
+                                <thead>
+                                    <tr class="bg-blue-100">
+                                        <th class="border border-gray-300 p-2">Seção (mm²)</th>
+                                        <th class="border border-gray-300 p-2">A1</th>
+                                        <th class="border border-gray-300 p-2">A2</th>
+                                        <th class="border border-gray-300 p-2">B1</th>
+                                        <th class="border border-gray-300 p-2">B2</th>
+                                        <th class="border border-gray-300 p-2">C</th>
+                                        <th class="border border-gray-300 p-2">D</th>
+                                        <th class="border border-gray-300 p-2">E</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr><td class="border border-gray-300 p-2 font-semibold">1,5</td><td class="border border-gray-300 p-2">15,5</td><td class="border border-gray-300 p-2">13,5</td><td class="border border-gray-300 p-2">17,5</td><td class="border border-gray-300 p-2">15</td><td class="border border-gray-300 p-2">14</td><td class="border border-gray-300 p-2">16</td><td class="border border-gray-300 p-2">18</td></tr>
+                                    <tr><td class="border border-gray-300 p-2 font-semibold">2,5</td><td class="border border-gray-300 p-2">21</td><td class="border border-gray-300 p-2">18</td><td class="border border-gray-300 p-2">24</td><td class="border border-gray-300 p-2">20</td><td class="border border-gray-300 p-2">19</td><td class="border border-gray-300 p-2">22</td><td class="border border-gray-300 p-2">25</td></tr>
+                                    <tr><td class="border border-gray-300 p-2 font-semibold">4</td><td class="border border-gray-300 p-2">28</td><td class="border border-gray-300 p-2">24</td><td class="border border-gray-300 p-2">32</td><td class="border border-gray-300 p-2">27</td><td class="border border-gray-300 p-2">25</td><td class="border border-gray-300 p-2">29</td><td class="border border-gray-300 p-2">33</td></tr>
+                                    <tr><td class="border border-gray-300 p-2 font-semibold">6</td><td class="border border-gray-300 p-2">36</td><td class="border border-gray-300 p-2">31</td><td class="border border-gray-300 p-2">41</td><td class="border border-gray-300 p-2">34</td><td class="border border-gray-300 p-2">32</td><td class="border border-gray-300 p-2">37</td><td class="border border-gray-300 p-2">42</td></tr>
+                                    <tr><td class="border border-gray-300 p-2 font-semibold">10</td><td class="border border-gray-300 p-2">50</td><td class="border border-gray-300 p-2">42</td><td class="border border-gray-300 p-2">57</td><td class="border border-gray-300 p-2">46</td><td class="border border-gray-300 p-2">43</td><td class="border border-gray-300 p-2">50</td><td class="border border-gray-300 p-2">58</td></tr>
+                                    <tr><td class="border border-gray-300 p-2 font-semibold">16</td><td class="border border-gray-300 p-2">68</td><td class="border border-gray-300 p-2">56</td><td class="border border-gray-300 p-2">76</td><td class="border border-gray-300 p-2">61</td><td class="border border-gray-300 p-2">57</td><td class="border border-gray-300 p-2">66</td><td class="border border-gray-300 p-2">77</td></tr>
+                                    <tr><td class="border border-gray-300 p-2 font-semibold">25</td><td class="border border-gray-300 p-2">89</td><td class="border border-gray-300 p-2">73</td><td class="border border-gray-300 p-2">101</td><td class="border border-gray-300 p-2">80</td><td class="border border-gray-300 p-2">75</td><td class="border border-gray-300 p-2">87</td><td class="border border-gray-300 p-2">103</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        <p class="text-sm text-gray-600 mt-2">
+                            <strong>Métodos:</strong> A1-Condutor isolado em eletroduto embutido | A2-Cabo multipolar em eletroduto embutido | 
+                            B1-Condutor isolado em eletroduto aparente | B2-Cabo multipolar em eletroduto aparente | 
+                            C-Cabos em bandeja não perfurada | D-Cabos em bandeja perfurada | E-Cabos ao ar livre
+                        </p>
+                    </div>
+
+                    <!-- Fatores de Correção -->
+                    <div>
+                        <h3 class="text-xl font-semibold mb-4">Fatores de Correção por Agrupamento</h3>
+                        <div class="overflow-x-auto">
+                            <table class="tabela-nbr w-full border-collapse border border-gray-300">
+                                <thead>
+                                    <tr class="bg-green-100">
+                                        <th class="border border-gray-300 p-2">Número de Cabos</th>
+                                        <th class="border border-gray-300 p-2">1</th>
+                                        <th class="border border-gray-300 p-2">2</th>
+                                        <th class="border border-gray-300 p-2">3</th>
+                                        <th class="border border-gray-300 p-2">4</th>
+                                        <th class="border border-gray-300 p-2">5</th>
+                                        <th class="border border-gray-300 p-2">6</th>
+                                        <th class="border border-gray-300 p-2">7-9</th>
+                                        <th class="border border-gray-300 p-2">10-12</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td class="border border-gray-300 p-2 font-semibold">Fator de Correção</td>
+                                        <td class="border border-gray-300 p-2">1,00</td>
+                                        <td class="border border-gray-300 p-2">0,80</td>
+                                        <td class="border border-gray-300 p-2">0,70</td>
+                                        <td class="border border-gray-300 p-2">0,65</td>
+                                        <td class="border border-gray-300 p-2">0,60</td>
+                                        <td class="border border-gray-300 p-2">0,57</td>
+                                        <td class="border border-gray-300 p-2">0,52</td>
+                                        <td class="border border-gray-300 p-2">0,48</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- Seções Mínimas -->
+                    <div>
+                        <h3 class="text-xl font-semibold mb-4">Seções Mínimas por Tipo de Circuito</h3>
+                        <div class="grid md:grid-cols-2 gap-6">
+                            <div>
+                                <h4 class="font-semibold mb-3">Circuitos de Força</h4>
+                                <table class="tabela-nbr w-full border-collapse border border-gray-300">
+                                    <thead>
+                                        <tr class="bg-yellow-100">
+                                            <th class="border border-gray-300 p-2">Aplicação</th>
+                                            <th class="border border-gray-300 p-2">Seção Mínima (mm²)</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr><td class="border border-gray-300 p-2">Iluminação</td><td class="border border-gray-300 p-2">1,5</td></tr>
+                                        <tr><td class="border border-gray-300 p-2">Tomadas até 10A</td><td class="border border-gray-300 p-2">2,5</td></tr>
+                                        <tr><td class="border border-gray-300 p-2">Tomadas acima de 10A</td><td class="border border-gray-300 p-2">4,0</td></tr>
+                                        <tr><td class="border border-gray-300 p-2">Chuveiro/Torneira</td><td class="border border-gray-300 p-2">4,0</td></tr>
+                                        <tr><td class="border border-gray-300 p-2">Ar Condicionado</td><td class="border border-gray-300 p-2">2,5</td></tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                            <div>
+                                <h4 class="font-semibold mb-3">Condutores Especiais</h4>
+                                <table class="tabela-nbr w-full border-collapse border border-gray-300">
+                                    <thead>
+                                        <tr class="bg-yellow-100">
+                                            <th class="border border-gray-300 p-2">Condutor</th>
+                                            <th class="border border-gray-300 p-2">Seção Mínima (mm²)</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr><td class="border border-gray-300 p-2">Proteção (PE)</td><td class="border border-gray-300 p-2">2,5</td></tr>
+                                        <tr><td class="border border-gray-300 p-2">Neutro</td><td class="border border-gray-300 p-2">Igual à fase</td></tr>
+                                        <tr><td class="border border-gray-300 p-2">Aterramento</td><td class="border border-gray-300 p-2">16 (Cu)</td></tr>
+                                        <tr><td class="border border-gray-300 p-2">Equipotencialização</td><td class="border border-gray-300 p-2">6</td></tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Checklist -->
+        <div id="checklist" class="tab-content">
+            <div class="bg-white rounded-lg shadow-lg p-6 mb-6">
+                <h2 class="text-2xl font-bold mb-6 text-blue-800 flex items-center">
+                    <i class="fas fa-check-square mr-3"></i>Checklist de Conformidade NBR 5410
+                </h2>
+                
+                <div class="space-y-6">
+                    <!-- Projeto -->
+                    <div class="bg-blue-50 p-4 rounded-lg">
+                        <h3 class="text-lg font-semibold mb-4 flex items-center">
+                            <i class="fas fa-drafting-compass mr-2 text-blue-600"></i>
+                            Documentação do Projeto
+                        </h3>
+                        <div class="space-y-2">
+                            <label class="flex items-center">
+                                <input type="checkbox" class="mr-3 w-4 h-4">
+                                <span class="text-sm">Planta baixa com localização dos pontos elétricos</span>
+                            </label>
+                            <label class="flex items-center">
+                                <input type="checkbox" class="mr-3 w-4 h-4">
+                                <span class="text-sm">Diagrama unifilar do quadro de distribuição</span>
+                            </label>
+                            <label class="flex items-center">
+                                <input type="checkbox" class="mr-3 w-4 h-4">
+                                <span class="text-sm">Memorial de cálculo dos circuitos</span>
+                            </label>
+                            <label class="flex items-center">
+                                <input type="checkbox" class="mr-3 w-4 h-4">
+                                <span class="text-sm">Lista de materiais especificados</span>
+                            </label>
+                            <label class="flex items-center">
+                                <input type="checkbox" class="mr-3 w-4 h-4">
+                                <span class="text-sm">ART (Anotação de Responsabilidade Técnica)</span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- Dimensionamento -->
+                    <div class="bg-green-50 p-4 rounded-lg">
+                        <h3 class="text-lg font-semibold mb-4 flex items-center">
+                            <i class="fas fa-ruler mr-2 text-green-600"></i>
+                            Dimensionamento de Condutores
+                        </h3>
+                        <div class="space-y-2">
+                            <label class="flex items-center">
+                                <input type="checkbox" class="mr-3 w-4 h-4">
+                                <span class="text-sm">Seções atendem à capacidade de condução de corrente</span>
+                            </label>
+                            <label class="flex items-center">
+                                <input type="checkbox" class="mr-3 w-4 h-4">
+                                <span class="text-sm">Queda de tensão ≤ 4% (iluminação e tomadas)</span>
+                            </label>
+                            <label class="flex items-center">
+                                <input type="checkbox" class="mr-3 w-4 h-4">
+                                <span class="text-sm">Seções mínimas por tipo de circuito respeitadas</span>
+                            </label>
+                            <label class="flex items-center">
+                                <input type="checkbox" class="mr-3 w-4 h-4">
+                                <span class="text-sm">Fatores de correção aplicados corretamente</span>
+                            </label>
+                            <label class="flex items-center">
+                                <input type="checkbox" class="mr-3 w-4 h-4">
+                                <span class="text-sm">Condutor de proteção (PE) dimensionado</span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- Proteção -->
+                    <div class="bg-yellow-50 p-4 rounded-lg">
+                        <h3 class="text-lg font-semibold mb-4 flex items-center">
+                            <i class="fas fa-shield-alt mr-2 text-yellow-600"></i>
+                            Dispositivos de Proteção
+                        </h3>
+                        <div class="space-y-2">
+                            <label class="flex items-center">
+                                <input type="checkbox" class="mr-3 w-4 h-4">
+                                <span class="text-sm">Disjuntor geral dimensionado adequadamente</span>
+                            </label>
+                            <label class="flex items-center">
+                                <input type="checkbox" class="mr-3 w-4 h-4">
+                                <span class="text-sm">Disjuntores por circuito conforme carga</span>
+                            </label>
+                            <label class="flex items-center">
+                                <input type="checkbox" class="mr-3 w-4 h-4">
+                                <span class="text-sm">DR de 30mA para circuitos de tomadas e banheiros</span>
+                            </label>
+                            <label class="flex items-center">
+                                <input type="checkbox" class="mr-3 w-4 h-4">
+                                <span class="text-sm">Proteção contra surtos (DPS) instalada</span>
+                            </label>
+                            <label class="flex items-center">
+                                <input type="checkbox" class="mr-3 w-4 h-4">
+                                <span class="text-sm">Seletividade entre proteções verificada</span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- Instalação -->
+                    <div class="bg-purple-50 p-4 rounded-lg">
+                        <h3 class="text-lg font-semibold mb-4 flex items-center">
+                            <i class="fas fa-tools mr-2 text-purple-600"></i>
+                            Execução da Instalação
+                        </h3>
+                        <div class="space-y-2">
+                            <label class="flex items-center">
+                                <input type="checkbox" class="mr-3 w-4 h-4">
+                                <span class="text-sm">Eletrodutos e eletrocalhas instalados corretamente</span>
+                            </label>
+                            <label class="flex items-center">
+                                <input type="checkbox" class="mr-3 w-4 h-4">
+                                <span class="text-sm">Condutores com cores padronizadas (azul-N, verde/amarelo-PE)</span>
+                            </label>
+                            <label class="flex items-center">
+                                <input type="checkbox" class="mr-3 w-4 h-4">
+                                <span class="text-sm">Conexões bem executadas e isoladas</span>
+                            </label>
+                            <label class="flex items-center">
+                                <input type="checkbox" class="mr-3 w-4 h-4">
+                                <span class="text-sm">Quadros elétricos com identificação dos circuitos</span>
+                            </label>
+                            <label class="flex items-center">
+                                <input type="checkbox" class="mr-3 w-4 h-4">
+                                <span class="text-sm">Aterramento de equipamentos e massas metálicas</span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- Testes -->
+                    <div class="bg-red-50 p-4 rounded-lg">
+                        <h3 class="text-lg font-semibold mb-4 flex items-center">
+                            <i class="fas fa-check-circle mr-2 text-red-600"></i>
+                            Ensaios e Verificações
+                        </h3>
+                        <div class="space-y-2">
+                            <label class="flex items-center">
+                                <input type="checkbox" class="mr-3 w-4 h-4">
+                                <span class="text-sm">Continuidade dos condutores de proteção</span>
+                            </label>
+                            <label class="flex items-center">
+                                <input type="checkbox" class="mr-3 w-4 h-4">
+                                <span class="text-sm">Resistência de isolação ≥ 1MΩ (500V)</span>
+                            </label>
+                            <label class="flex items-center">
+                                <input type="checkbox" class="mr-3 w-4 h-4">
+                                <span class="text-sm">Resistência de aterramento ≤ 10Ω</span>
+                            </label>
+                            <label class="flex items-center">
+                                <input type="checkbox" class="mr-3 w-4 h-4">
+                                <span class="text-sm">Funcionamento correto dos DRs</span>
+                            </label>
+                            <label class="flex items-center">
+                                <input type="checkbox" class="mr-3 w-4 h-4">
+                                <span class="text-sm">Sequência de fases verificada (trifásico)</span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- Botão de Relatório -->
+                    <div class="text-center mt-6">
+                        <button onclick="gerarRelatorioChecklist()" class="bg-blue-600 text-white px-6 py-3 rounded-lg hover:bg-blue-700 transition font-semibold">
+                            <i class="fas fa-file-pdf mr-2"></i>Gerar Relatório de Conformidade
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Projeto Rápido -->
+        <div id="projeto" class="tab-content">
+            <div class="bg-white rounded-lg shadow-lg p-6 mb-6">
+                <h2 class="text-2xl font-bold mb-6 text-blue-800 flex items-center">
+                    <i class="fas fa-home mr-3"></i>Gerador de Projeto Rápido
+                </h2>
+                
+                <div class="grid lg:grid-cols-2 gap-8">
+                    <div>
+                        <h3 class="text-lg font-semibold mb-4">Dados da Residência</h3>
+                        <form id="projeto-form" class="space-y-4">
+                            <div>
+                                <label class="block text-sm font-medium mb-2">Área Total (m²)</label>
+                                <input type="number" id="area-total" class="w-full p-3 border rounded-lg focus:ring-2 focus:ring-blue-500" placeholder="Ex: 120">
+                            </div>
+                            
+                            <div>
+                                <label class="block text-sm font-medium mb-2">Tipo de Residência</label>
+                                <select id="tipo-residencia" class="w-full p-3 border rounded-lg focus:ring-2 focus:ring-blue-500">
+                                    <option value="apartamento">Apartamento</option>
+                                    <option value="casa">Casa</option>
+                                    <option value="sobrado">Sobrado</option>
+                                </select>
+                            </div>
+                            
+                            <div>
+                                <label class="block text-sm font-medium mb-2">Número de Quartos</label>
+                                <select id="quartos" class="w-full p-3 border rounded-lg focus:ring-2 focus:ring-blue-500">
+                                    <option value="1">1 quarto</option>
+                                    <option value="2">2 quartos</option>
+                                    <option value="3">3 quartos</option>
+                                    <option value="4">4 ou mais quartos</option>
+                                </select>
+                            </div>
+                            
+                            <div>
+                                <label class="block text-sm font-medium mb-2">Padrão de Acabamento</label>
+                                <select id="padrao" class="w-full p-3 border rounded-lg focus:ring-2 focus:ring-blue-500">
+                                    <option value="simples">Simples</option>
+                                    <option value="medio">Médio</option>
+                                    <option value="alto">Alto</option>
+                                </select>
+                            </div>
+
+                            <div>
+                                <label class="block text-sm font-medium mb-2">Equipamentos Especiais</label>
+                                <div class="space-y-2">
+                                    <label class="flex items-center">
+                                        <input type="checkbox" id="chuveiro" class="mr-2">
+                                        <span class="text-sm">Chuveiro Elétrico</span>
+                                    </label>
+                                    <label class="flex items-center">
+                                        <input type="checkbox" id="ar-condicionado" class="mr-2">
+                                        <span class="text-sm">Ar Condicionado</span>
+                                    </label>
+                                    <label class="flex items-center">
+                                        <input type="checkbox" id="piscina" class="mr-2">
+                                        <span class="text-sm">Bomba de Piscina</span>
+                                    </label>
+                                    <label class="flex items-center">
+                                        <input type="checkbox" id="portao" class="mr-2">
+                                        <span class="text-sm">Motor de Portão</span>
+                                    </label>
+                                </div>
+                            </div>
+                            
+                            <button type="button" onclick="gerarProjetoRapido()" class="w-full bg-green-600 text-white py-3 rounded-lg hover:bg-green-700 transition font-semibold">
+                                <i class="fas fa-magic mr-2"></i>Gerar Projeto Automático
+                            </button>
+                        </form>
+                    </div>
+                    
+                    <div>
+                        <h3 class="text-lg font-semibold mb-4">Projeto Gerado</h3>
+                        <div id="projeto-resultado" class="bg-gray-50 p-6 rounded-lg">
+                            <p class="text-gray-600 text-center">Preencha os dados e clique em "Gerar Projeto" para ver o resultado</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // Initialize default tab and load types
+        document.addEventListener('DOMContentLoaded', function() {
+            atualizarPotenciaDefault();
+            initializeCharts();
+        });
+    </script>
+{% endblock %}
