@@ -1,0 +1,1441 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EletriCalc BR - Calculadora Elétrica NBR 5410</title>
+    <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+        .tab-button.active { background-color: #1e40af; color: white; }
+        .logo { background: linear-gradient(45deg, #1e40af, #3b82f6); }
+        .resultado-box { background: linear-gradient(135deg, #f0f9ff, #e0f2fe); }
+        .tabela-nbr { font-size: 0.875rem; }
+        .step-card { 
+            transition: transform 0.2s ease-in-out;
+        }
+        .step-card:hover {
+            transform: translateY(-2px);
+        }
+        .diagram-box {
+            background: linear-gradient(135deg, #f8fafc, #e2e8f0);
+            border: 2px dashed #94a3b8;
+        }
+        @media print {
+            .no-print { display: none; }
+            .tab-content { display: block !important; }
+            body { font-size: 12px; }
+            .container { max-width: 100%; }
+        }
+    </style>
+</head>
+<body class="bg-gray-50 min-h-screen">
+    <!-- Header -->
+    <header class="logo text-white py-6 mb-8">
+        <div class="container mx-auto px-4">
+            <div class="flex items-center justify-center">
+                <i class="fas fa-bolt text-4xl mr-4"></i>
+                <div>
+                    <h1 class="text-3xl font-bold">EletriCalc BR</h1>
+                    <p class="text-blue-100">Calculadora de Instalações Elétricas - NBR 5410</p>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Navigation Tabs -->
+    <div class="container mx-auto px-4 mb-8">
+        <div class="flex flex-wrap justify-center gap-2 mb-6">
+            <button class="tab-button active px-6 py-3 rounded-lg bg-gray-200 hover:bg-blue-500 hover:text-white transition" onclick="showTab('calculadora')">
+                <i class="fas fa-calculator mr-2"></i>Calculadora
+            </button>
+            <button class="tab-button px-6 py-3 rounded-lg bg-gray-200 hover:bg-blue-500 hover:text-white transition" onclick="showTab('quadro')">
+                <i class="fas fa-th-large mr-2"></i>Quadro
+            </button>
+            <button class="tab-button px-6 py-3 rounded-lg bg-gray-200 hover:bg-blue-500 hover:text-white transition" onclick="showTab('execucao')">
+                <i class="fas fa-tools mr-2"></i>Guia de Execução
+            </button>
+            <button class="tab-button px-6 py-3 rounded-lg bg-gray-200 hover:bg-blue-500 hover:text-white transition" onclick="showTab('tabelas')">
+                <i class="fas fa-table mr-2"></i>Tabelas NBR
+            </button>
+            <button class="tab-button px-6 py-3 rounded-lg bg-gray-200 hover:bg-blue-500 hover:text-white transition" onclick="showTab('checklist')">
+                <i class="fas fa-check-square mr-2"></i>Checklist
+            </button>
+            <button class="tab-button px-6 py-3 rounded-lg bg-gray-200 hover:bg-blue-500 hover:text-white transition" onclick="showTab('projeto')">
+                <i class="fas fa-home mr-2"></i>Projeto Rápido
+            </button>
+        </div>
+    </div>
+
+    <!-- Tab Contents -->
+    <div class="container mx-auto px-4">
+        
+        <!-- Calculadora de Cabos -->
+        <div id="calculadora" class="tab-content active">
+            <div class="bg-white rounded-lg shadow-lg p-6 mb-6">
+                <h2 class="text-2xl font-bold mb-6 text-blue-800 flex items-center">
+                    <i class="fas fa-calculator mr-3"></i>Calculadora de Dimensionamento Completo
+                </h2>
+                
+                <div class="grid lg:grid-cols-3 gap-8">
+                    <div class="lg:col-span-1">
+                        <h3 class="text-lg font-semibold mb-4">Dados de Entrada</h3>
+                        <form id="calc-form" class="space-y-4">
+                            <div>
+                                <label class="block text-sm font-medium mb-2">Tipo de Carga</label>
+                                <select id="tipo-carga" class="w-full p-3 border rounded-lg focus:ring-2 focus:ring-blue-500" onchange="atualizarPotenciaDefault()">
+                                    <option value="iluminacao">Iluminação</option>
+                                    <option value="tomadas">Tomadas de Uso Geral</option>
+                                    <option value="chuveiro">Chuveiro Elétrico</option>
+                                    <option value="ar-condicionado">Ar Condicionado</option>
+                                    <option value="forno">Forno/Micro-ondas</option>
+                                    <option value="personalizado">Personalizado</option>
+                                </select>
+                            </div>
+                            
+                            <div>
+                                <label class="block text-sm font-medium mb-2">Potência (W)</label>
+                                <input type="number" id="potencia" class="w-full p-3 border rounded-lg focus:ring-2 focus:ring-blue-500" placeholder="Ex: 2200">
+                            </div>
+                            
+                            <div>
+                                <label class="block text-sm font-medium mb-2">Quantidade de Receptores/Pontos</label>
+                                <input type="number" id="quantidade-receptores" class="w-full p-3 border rounded-lg focus:ring-2 focus:ring-blue-500" placeholder="Ex: 4" min="1" value="1" onchange="calcularPotenciaTotal()">
+                                <p class="text-xs text-gray-600 mt-1">Para tomadas: qtd de tomadas | Para iluminação: qtd de pontos</p>
+                            </div>
+                            
+                            <div>
+                                <label class="block text-sm font-medium mb-2">Tensão (V)</label>
+                                <select id="tensao" class="w-full p-3 border rounded-lg focus:ring-2 focus:ring-blue-500">
+                                    <option value="127">127V (Monofásico)</option>
+                                    <option value="220">220V (Monofásico/Bifásico)</option>
+                                    <option value="380">380V (Trifásico)</option>
+                                </select>
+                            </div>
+                            
+                            <div>
+                                <label class="block text-sm font-medium mb-2">Distância (m)</label>
+                                <input type="number" id="distancia" class="w-full p-3 border rounded-lg focus:ring-2 focus:ring-blue-500" placeholder="Ex: 15" step="0.1">
+                            </div>
+                            
+                            <div>
+                                <label class="block text-sm font-medium mb-2">Tipo de Instalação</label>
+                                <select id="instalacao" class="w-full p-3 border rounded-lg focus:ring-2 focus:ring-blue-500">
+                                    <option value="A1">A1 - Condutor isolado em eletroduto embutido</option>
+                                    <option value="A2">A2 - Cabo multipolar em eletroduto embutido</option>
+                                    <option value="B1">B1 - Condutor isolado em eletroduto aparente</option>
+                                    <option value="B2">B2 - Cabo multipolar em eletroduto aparente</option>
+                                    <option value="C">C - Cabos em bandeja não perfurada</option>
+                                    <option value="D">D - Cabos em bandeja perfurada</option>
+                                    <option value="E">E - Cabos ao ar livre</option>
+                                    <option value="F">F - Cabos enterrados</option>
+                                </select>
+                            </div>
+                            
+                            <div>
+                                <label class="block text-sm font-medium mb-2">Número de Cabos Agrupados</label>
+                                <select id="agrupamento" class="w-full p-3 border rounded-lg focus:ring-2 focus:ring-blue-500">
+                                    <option value="1">1 cabo</option>
+                                    <option value="2">2 cabos</option>
+                                    <option value="3">3 cabos</option>
+                                    <option value="4">4 cabos</option>
+                                    <option value="5">5 cabos</option>
+                                    <option value="6">6 cabos</option>
+                                    <option value="9">7-9 cabos</option>
+                                    <option value="12">10-12 cabos</option>
+                                    <option value="16">13-16 cabos</option>
+                                    <option value="20">17-20 cabos</option>
+                                </select>
+                            </div>
+                            
+                            <button type="button" onclick="calcularCabo()" class="w-full bg-blue-600 text-white py-3 rounded-lg hover:bg-blue-700 transition font-semibold">
+                                <i class="fas fa-calculator mr-2"></i>Calcular Dimensionamento
+                            </button>
+                        </form>
+                    </div>
+                    
+                    <div class="lg:col-span-2">
+                        <h3 class="text-lg font-semibold mb-4">Resultados Completos</h3>
+                        <div id="resultados" class="resultado-box p-6 rounded-lg border-2 border-blue-200">
+                            <p class="text-gray-600 text-center">Preencha os dados e clique em "Calcular" para ver os resultados</p>
+                        </div>
+                        
+                        <!-- Gráfico de Comparação -->
+                        <div class="mt-6">
+                            <h4 class="text-lg font-semibold mb-3">Comparação de Seções</h4>
+                            <div style="height: 300px;">
+                                <canvas id="graficoSecoes"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Guia de Execução -->
+        <div id="execucao" class="tab-content">
+            <div class="bg-white rounded-lg shadow-lg p-6 mb-6">
+                <h2 class="text-2xl font-bold mb-6 text-blue-800 flex items-center">
+                    <i class="fas fa-tools mr-3"></i>Guia de Execução do Projeto Elétrico
+                </h2>
+                
+                <div class="space-y-8">
+                    <!-- Etapa 1: Planejamento -->
+                    <div class="step-card bg-blue-50 p-6 rounded-lg border-l-4 border-blue-500">
+                        <h3 class="text-xl font-semibold mb-4 flex items-center">
+                            <span class="bg-blue-500 text-white w-8 h-8 rounded-full flex items-center justify-center text-sm mr-3">1</span>
+                            Planejamento e Projeto
+                        </h3>
+                        <div class="grid md:grid-cols-2 gap-6">
+                            <div>
+                                <h4 class="font-semibold mb-3">Levantamento de Cargas</h4>
+                                <ul class="space-y-2 text-sm">
+                                    <li class="flex items-start"><i class="fas fa-check text-green-600 mt-1 mr-2"></i>Listar todos os equipamentos e suas potências</li>
+                                    <li class="flex items-start"><i class="fas fa-check text-green-600 mt-1 mr-2"></i>Definir localização de pontos de iluminação</li>
+                                    <li class="flex items-start"><i class="fas fa-check text-green-600 mt-1 mr-2"></i>Determinar posição das tomadas</li>
+                                    <li class="flex items-start"><i class="fas fa-check text-green-600 mt-1 mr-2"></i>Identificar circuitos específicos (chuveiro, ar-cond.)</li>
+                                </ul>
+                            </div>
+                            <div class="diagram-box p-4 rounded-lg">
+                                <div class="text-center">
+                                    <i class="fas fa-home text-6xl text-blue-400 mb-2"></i>
+                                    <p class="text-sm font-semibold">Planta Baixa</p>
+                                    <div class="grid grid-cols-2 gap-2 mt-3 text-xs">
+                                        <div class="bg-yellow-200 p-2 rounded">💡 Iluminação</div>
+                                        <div class="bg-green-200 p-2 rounded">🔌 Tomadas</div>
+                                        <div class="bg-red-200 p-2 rounded">🚿 Chuveiro</div>
+                                        <div class="bg-blue-200 p-2 rounded">❄️ Ar-Cond.</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Etapa 2: Dimensionamento -->
+                    <div class="step-card bg-green-50 p-6 rounded-lg border-l-4 border-green-500">
+                        <h3 class="text-xl font-semibold mb-4 flex items-center">
+                            <span class="bg-green-500 text-white w-8 h-8 rounded-full flex items-center justify-center text-sm mr-3">2</span>
+                            Dimensionamento dos Circuitos
+                        </h3>
+                        <div class="grid md:grid-cols-3 gap-4">
+                            <div class="bg-white p-4 rounded-lg border">
+                                <h4 class="font-semibold mb-2 flex items-center">
+                                    <i class="fas fa-calculator text-green-600 mr-2"></i>Cálculo da Corrente
+                                </h4>
+                                <p class="text-sm mb-2">Fórmula: I = P / (V × fp)</p>
+                                <div class="bg-gray-100 p-2 rounded text-xs">
+                                    <strong>Onde:</strong><br>
+                                    I = Corrente (A)<br>
+                                    P = Potência (W)<br>
+                                    V = Tensão (V)<br>
+                                    fp = Fator de potência (0,8-0,9)
+                                </div>
+                            </div>
+                            <div class="bg-white p-4 rounded-lg border">
+                                <h4 class="font-semibold mb-2 flex items-center">
+                                    <i class="fas fa-shield-alt text-green-600 mr-2"></i>Disjuntor
+                                </h4>
+                                <p class="text-sm mb-2">ID = 1,25 × Icircuito</p>
+                                <div class="bg-gray-100 p-2 rounded text-xs">
+                                    <strong>Valores padronizados:</strong><br>
+                                    10A, 15A, 20A, 25A, 32A, 40A, 50A, 63A
+                                </div>
+                            </div>
+                            <div class="bg-white p-4 rounded-lg border">
+                                <h4 class="font-semibold mb-2 flex items-center">
+                                    <i class="fas fa-wire text-green-600 mr-2"></i>Seção do Cabo
+                                </h4>
+                                <p class="text-sm mb-2">Verificar capacidade e queda de tensão</p>
+                                <div class="bg-gray-100 p-2 rounded text-xs">
+                                    <strong>Seções mínimas:</strong><br>
+                                    Iluminação: 1,5mm²<br>
+                                    Tomadas: 2,5mm²
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Etapa 3: Instalação -->
+                    <div class="step-card bg-yellow-50 p-6 rounded-lg border-l-4 border-yellow-500">
+                        <h3 class="text-xl font-semibold mb-4 flex items-center">
+                            <span class="bg-yellow-500 text-white w-8 h-8 rounded-full flex items-center justify-center text-sm mr-3">3</span>
+                            Sequência de Instalação
+                        </h3>
+                        <div class="grid md:grid-cols-2 gap-6">
+                            <div class="space-y-4">
+                                <div class="flex items-start space-x-3">
+                                    <span class="bg-yellow-500 text-white text-xs px-2 py-1 rounded">3.1</span>
+                                    <div>
+                                        <h4 class="font-semibold">Instalação do Quadro</h4>
+                                        <ul class="text-sm mt-1 space-y-1">
+                                            <li>• Fixar quadro em local acessível</li>
+                                            <li>• Altura: 1,2m a 2,0m do piso</li>
+                                            <li>• Instalar barramento de neutro e terra</li>
+                                        </ul>
+                                    </div>
+                                </div>
+                                
+                                <div class="flex items-start space-x-3">
+                                    <span class="bg-yellow-500 text-white text-xs px-2 py-1 rounded">3.2</span>
+                                    <div>
+                                        <h4 class="font-semibold">Passagem dos Eletrodutos</h4>
+                                        <ul class="text-sm mt-1 space-y-1">
+                                            <li>• Executar furos e rasgos conforme projeto</li>
+                                            <li>• Instalar eletrodutos e caixas</li>
+                                            <li>• Verificar continuidade dos eletrodutos</li>
+                                        </ul>
+                                    </div>
+                                </div>
+
+                                <div class="flex items-start space-x-3">
+                                    <span class="bg-yellow-500 text-white text-xs px-2 py-1 rounded">3.3</span>
+                                    <div>
+                                        <h4 class="font-semibold">Passagem dos Cabos</h4>
+                                        <ul class="text-sm mt-1 space-y-1">
+                                            <li>• Usar guia de passagem</li>
+                                            <li>• Respeitar cores dos condutores</li>
+                                            <li>• Deixar sobra nas caixas (15cm)</li>
+                                        </ul>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="diagram-box p-4 rounded-lg">
+                                <h4 class="font-semibold mb-3 text-center">Esquema de Ligação</h4>
+                                <div class="space-y-3">
+                                    <div class="bg-white p-3 rounded border">
+                                        <div class="flex justify-between items-center">
+                                            <span class="font-mono text-sm">🔲 Quadro Geral</span>
+                                            <span class="text-xs">DR + Disjuntores</span>
+                                        </div>
+                                    </div>
+                                    <div class="flex justify-center">
+                                        <div class="border-l-2 border-gray-400 h-6"></div>
+                                    </div>
+                                    <div class="grid grid-cols-2 gap-2">
+                                        <div class="bg-yellow-100 p-2 rounded text-xs text-center">
+                                            💡 Iluminação<br>127V - 1,5mm²
+                                        </div>
+                                        <div class="bg-green-100 p-2 rounded text-xs text-center">
+                                            🔌 Tomadas<br>127V - 2,5mm²
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Etapa 4: Testes -->
+                    <div class="step-card bg-red-50 p-6 rounded-lg border-l-4 border-red-500">
+                        <h3 class="text-xl font-semibold mb-4 flex items-center">
+                            <span class="bg-red-500 text-white w-8 h-8 rounded-full flex items-center justify-center text-sm mr-3">4</span>
+                            Testes e Verificações
+                        </h3>
+                        <div class="grid md:grid-cols-4 gap-4">
+                            <div class="bg-white p-4 rounded-lg border text-center">
+                                <i class="fas fa-search-plus text-red-500 text-2xl mb-2"></i>
+                                <h4 class="font-semibold text-sm">Inspeção Visual</h4>
+                                <p class="text-xs mt-1">Verificar conexões e identificação</p>
+                            </div>
+                            <div class="bg-white p-4 rounded-lg border text-center">
+                                <i class="fas fa-bolt text-red-500 text-2xl mb-2"></i>
+                                <h4 class="font-semibold text-sm">Teste de Isolamento</h4>
+                                <p class="text-xs mt-1">Megôhmetro - min. 1MΩ</p>
+                            </div>
+                            <div class="bg-white p-4 rounded-lg border text-center">
+                                <i class="fas fa-ground-yurt text-red-500 text-2xl mb-2"></i>
+                                <h4 class="font-semibold text-sm">Teste de Aterramento</h4>
+                                <p class="text-xs mt-1">Resistência < 25Ω</p>
+                            </div>
+                            <div class="bg-white p-4 rounded-lg border text-center">
+                                <i class="fas fa-check-circle text-red-500 text-2xl mb-2"></i>
+                                <h4 class="font-semibold text-sm">Teste Funcional</h4>
+                                <p class="text-xs mt-1">Verificar funcionamento DR</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Ferramentas Necessárias -->
+                    <div class="bg-gray-50 p-6 rounded-lg">
+                        <h3 class="text-xl font-semibold mb-4 flex items-center">
+                            <i class="fas fa-toolbox text-gray-600 mr-3"></i>Ferramentas e Materiais
+                        </h3>
+                        <div class="grid md:grid-cols-3 gap-6">
+                            <div>
+                                <h4 class="font-semibold mb-2">Ferramentas Básicas</h4>
+                                <ul class="text-sm space-y-1">
+                                    <li>• Furadeira e brocas</li>
+                                    <li>• Alicates desencapador e universal</li>
+                                    <li>• Chaves Phillips e fenda</li>
+                                    <li>• Multímetro</li>
+                                    <li>• Fita isolante</li>
+                                </ul>
+                            </div>
+                            <div>
+                                <h4 class="font-semibold mb-2">Materiais Elétricos</h4>
+                                <ul class="text-sm space-y-1">
+                                    <li>• Cabos nas seções calculadas</li>
+                                    <li>• Eletrodutos PVC</li>
+                                    <li>• Caixas de derivação</li>
+                                    <li>• Disjuntores e DR</li>
+                                    <li>• Quadro de distribuição</li>
+                                </ul>
+                            </div>
+                            <div>
+                                <h4 class="font-semibold mb-2">EPI - Segurança</h4>
+                                <ul class="text-sm space-y-1">
+                                    <li>• Capacete de segurança</li>
+                                    <li>• Óculos de proteção</li>
+                                    <li>• Luvas isolantes</li>
+                                    <li>• Calçado de segurança</li>
+                                    <li>• Testador de tensão</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Simulador de Quadro -->
+        <div id="quadro" class="tab-content">
+            <div class="bg-white rounded-lg shadow-lg p-6 mb-6">
+                <h2 class="text-2xl font-bold mb-6 text-blue-800 flex items-center">
+                    <i class="fas fa-th-large mr-3"></i>Simulador de Quadro de Distribuição
+                </h2>
+                
+                <div class="grid md:grid-cols-2 gap-8">
+                    <div>
+                        <h3 class="text-lg font-semibold mb-4">Adicionar Circuito</h3>
+                        <form class="space-y-4">
+                            <div>
+                                <label class="block text-sm font-medium mb-2">Nome do Circuito</label>
+                                <input type="text" id="nome-circuito" class="w-full p-3 border rounded-lg focus:ring-2 focus:ring-blue-500" placeholder="Ex: Iluminação Sala">
+                            </div>
+                            
+                            <div>
+                                <label class="block text-sm font-medium mb-2">Tipo de Circuito</label>
+                                <select id="tipo-circuito" class="w-full p-3 border rounded-lg focus:ring-2 focus:ring-blue-500" onchange="preencherPotenciaCircuito()">
+                                    <option value="">Selecione o tipo</option>
+                                    <option value="iluminacao">Iluminação</option>
+                                    <option value="tomadas">Tomadas</option>
+                                    <option value="chuveiro">Chuveiro</option>
+                                    <option value="ar-condicionado">Ar Condicionado</option>
+                                    <option value="geladeira">Geladeira</option>
+                                    <option value="microondas">Microondas</option>
+                                    <option value="personalizado">Personalizado</option>
+                                </select>
+                            </div>
+                            
+                            <div>
+                                <label class="block text-sm font-medium mb-2">Potência (W)</label>
+                                <input type="number" id="potencia-circuito" class="w-full p-3 border rounded-lg focus:ring-2 focus:ring-blue-500" placeholder="Ex: 1200">
+                            </div>
+                            
+                            <div>
+                                <label class="block text-sm font-medium mb-2">Tensão (V)</label>
+                                <select id="tensao-circuito" class="w-full p-3 border rounded-lg focus:ring-2 focus:ring-blue-500">
+                                    <option value="127">127V</option>
+                                    <option value="220">220V</option>
+                                </select>
+                            </div>
+                            
+                            <button type="button" onclick="adicionarCircuito()" class="w-full bg-green-600 text-white py-3 rounded-lg hover:bg-green-700 transition font-semibold">
+                                <i class="fas fa-plus mr-2"></i>Adicionar Circuito
+                            </button>
+                        </form>
+                    </div>
+                    
+                    <div>
+                        <h3 class="text-lg font-semibold mb-4">Circuitos do Quadro</h3>
+                        <div id="lista-circuitos" class="space-y-3 max-h-96 overflow-y-auto">
+                            <p class="text-gray-600 text-center py-8">Nenhum circuito adicionado</p>
+                        </div>
+                        
+                        <div id="resumo-quadro" class="mt-6 p-4 bg-blue-50 rounded-lg border border-blue-200">
+                            <h4 class="font-semibold mb-2">Resumo do Quadro</h4>
+                            <div class="text-sm space-y-1">
+                                <p>Total de Circuitos: <span id="total-circuitos">0</span></p>
+                                <p>Corrente Total 127V: <span id="corrente-127">0</span> A</p>
+                                <p>Corrente Total 220V: <span id="corrente-220">0</span> A</p>
+                                <p>Potência Total: <span id="potencia-total">0</span> W</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tabelas NBR 5410 -->
+        <div id="tabelas" class="tab-content">
+            <div class="bg-white rounded-lg shadow-lg p-6 mb-6">
+                <h2 class="text-2xl font-bold mb-6 text-blue-800 flex items-center">
+                    <i class="fas fa-table mr-3"></i>Tabelas NBR 5410
+                </h2>
+                
+                <div class="space-y-8">
+                    <!-- Fatores de Agrupamento -->
+                    <div>
+                        <h3 class="text-lg font-semibold mb-4">Fatores de Agrupamento</h3>
+                        <div class="overflow-x-auto">
+                            <table class="tabela-nbr w-full bg-white border border-gray-300">
+                                <thead class="bg-blue-600 text-white">
+                                    <tr>
+                                        <th class="border p-3">Quantidade de Cabos</th>
+                                        <th class="border p-3">Fator de Agrupamento</th>
+                                        <th class="border p-3">Redução (%)</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr><td class="border p-2">1</td><td class="border p-2">1,00</td><td class="border p-2">0%</td></tr>
+                                    <tr class="bg-gray-50"><td class="border p-2">2</td><td class="border p-2">0,80</td><td class="border p-2">20%</td></tr>
+                                    <tr><td class="border p-2">3</td><td class="border p-2">0,70</td><td class="border p-2">30%</td></tr>
+                                    <tr class="bg-gray-50"><td class="border p-2">4</td><td class="border p-2">0,65</td><td class="border p-2">35%</td></tr>
+                                    <tr><td class="border p-2">5</td><td class="border p-2">0,60</td><td class="border p-2">40%</td></tr>
+                                    <tr class="bg-gray-50"><td class="border p-2">6</td><td class="border p-2">0,57</td><td class="border p-2">43%</td></tr>
+                                    <tr><td class="border p-2">7-9</td><td class="border p-2">0,54</td><td class="border p-2">46%</td></tr>
+                                    <tr class="bg-gray-50"><td class="border p-2">10-12</td><td class="border p-2">0,50</td><td class="border p-2">50%</td></tr>
+                                    <tr><td class="border p-2">13-16</td><td class="border p-2">0,45</td><td class="border p-2">55%</td></tr>
+                                    <tr class="bg-gray-50"><td class="border p-2">17-20</td><td class="border p-2">0,41</td><td class="border p-2">59%</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                    
+                    <!-- Capacidade de Condução -->
+                    <div>
+                        <h3 class="text-lg font-semibold mb-4">Capacidade de Condução de Corrente (70°C)</h3>
+                        <div class="overflow-x-auto">
+                            <table class="tabela-nbr w-full bg-white border border-gray-300">
+                                <thead class="bg-blue-600 text-white">
+                                    <tr>
+                                        <th class="border p-3">Seção (mm²)</th>
+                                        <th class="border p-3">Método A1/A2 (A)</th>
+                                        <th class="border p-3">Método B1/B2 (A)</th>
+                                        <th class="border p-3">Método C (A)</th>
+                                        <th class="border p-3">Método D (A)</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr><td class="border p-2">1,5</td><td class="border p-2">17,5</td><td class="border p-2">21</td><td class="border p-2">24</td><td class="border p-2">29</td></tr>
+                                    <tr class="bg-gray-50"><td class="border p-2">2,5</td><td class="border p-2">24</td><td class="border p-2">29</td><td class="border p-2">32</td><td class="border p-2">38</td></tr>
+                                    <tr><td class="border p-2">4</td><td class="border p-2">32</td><td class="border p-2">38</td><td class="border p-2">42</td><td class="border p-2">49</td></tr>
+                                    <tr class="bg-gray-50"><td class="border p-2">6</td><td class="border p-2">41</td><td class="border p-2">47</td><td class="border p-2">54</td><td class="border p-2">63</td></tr>
+                                    <tr><td class="border p-2">10</td><td class="border p-2">57</td><td class="border p-2">63</td><td class="border p-2">75</td><td class="border p-2">86</td></tr>
+                                    <tr class="bg-gray-50"><td class="border p-2">16</td><td class="border p-2">76</td><td class="border p-2">85</td><td class="border p-2">101</td><td class="border p-2">115</td></tr>
+                                    <tr><td class="border p-2">25</td><td class="border p-2">101</td><td class="border p-2">112</td><td class="border p-2">133</td><td class="border p-2">149</td></tr>
+                                    <tr class="bg-gray-50"><td class="border p-2">35</td><td class="border p-2">125</td><td class="border p-2">138</td><td class="border p-2">164</td><td class="border p-2">185</td></tr>
+                                    <tr><td class="border p-2">50</td><td class="border p-2">151</td><td class="border p-2">168</td><td class="border p-2">198</td><td class="border p-2">225</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                    
+                    <!-- Queda de Tensão -->
+                    <div>
+                        <h3 class="text-lg font-semibold mb-4">Limites de Queda de Tensão</h3>
+                        <div class="overflow-x-auto">
+                            <table class="tabela-nbr w-full bg-white border border-gray-300">
+                                <thead class="bg-blue-600 text-white">
+                                    <tr>
+                                        <th class="border p-3">Tipo de Alimentação</th>
+                                        <th class="border p-3">Iluminação</th>
+                                        <th class="border p-3">Demais Usos</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr><td class="border p-2">Terminal até origem da instalação</td><td class="border p-2">4%</td><td class="border p-2">4%</td></tr>
+                                    <tr class="bg-gray-50"><td class="border p-2">Origem da instalação até ponto de utilização</td><td class="border p-2">4%</td><td class="border p-2">4%</td></tr>
+                                    <tr><td class="border p-2">Total (terminal até ponto de utilização)</td><td class="border p-2">7%</td><td class="border p-2">7%</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                    
+                    <!-- Seções Mínimas -->
+                    <div>
+                        <h3 class="text-lg font-semibold mb-4">Seções Mínimas dos Condutores</h3>
+                        <div class="overflow-x-auto">
+                            <table class="tabela-nbr w-full bg-white border border-gray-300">
+                                <thead class="bg-blue-600 text-white">
+                                    <tr>
+                                        <th class="border p-3">Tipo de Linha Elétrica</th>
+                                        <th class="border p-3">Seção Mínima (mm²)</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr><td class="border p-2">Circuitos de iluminação</td><td class="border p-2">1,5</td></tr>
+                                    <tr class="bg-gray-50"><td class="border p-2">Circuitos de força (tomadas)</td><td class="border p-2">2,5</td></tr>
+                                    <tr><td class="border p-2">Circuitos de distribuição</td><td class="border p-2">2,5</td></tr>
+                                    <tr class="bg-gray-50"><td class="border p-2">Condutor neutro</td><td class="border p-2">Igual ao fase</td></tr>
+                                    <tr><td class="border p-2">Condutor de proteção (PE)</td><td class="border p-2">Conforme tabela específica</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Checklist -->
+        <div id="checklist" class="tab-content">
+            <div class="bg-white rounded-lg shadow-lg p-6 mb-6">
+                <h2 class="text-2xl font-bold mb-6 text-blue-800 flex items-center">
+                    <i class="fas fa-check-square mr-3"></i>Checklist de Instalação NBR 5410
+                </h2>
+                
+                <div class="space-y-6">
+                    <div class="border-l-4 border-blue-500 pl-6">
+                        <h3 class="text-lg font-semibold mb-4">Aterramento e Proteção</h3>
+                        <div class="space-y-3">
+                            <label class="flex items-start space-x-3 cursor-pointer">
+                                <input type="checkbox" class="mt-1 w-5 h-5 text-blue-600 rounded">
+                                <div>
+                                    <span class="font-medium">Sistema de aterramento adequado</span>
+                                    <p class="text-sm text-gray-600">Verificar se o sistema de aterramento está conforme a norma (TN, TT ou IT)</p>
+                                </div>
+                            </label>
+                            
+                            <label class="flex items-start space-x-3 cursor-pointer">
+                                <input type="checkbox" class="mt-1 w-5 h-5 text-blue-600 rounded">
+                                <div>
+                                    <span class="font-medium">Dispositivo DR instalado</span>
+                                    <p class="text-sm text-gray-600">Dispositivos de proteção diferencial-residual com corrente nominal ≤ 30mA</p>
+                                </div>
+                            </label>
+                            
+                            <label class="flex items-start space-x-3 cursor-pointer">
+                                <input type="checkbox" class="mt-1 w-5 h-5 text-blue-600 rounded">
+                                <div>
+                                    <span class="font-medium">Proteção contra sobrecorrente</span>
+                                    <p class="text-sm text-gray-600">Disjuntores ou fusíveis adequados para cada circuito</p>
+                                </div>
+                            </label>
+                            
+                            <label class="flex items-start space-x-3 cursor-pointer">
+                                <input type="checkbox" class="mt-1 w-5 h-5 text-blue-600 rounded">
+                                <div>
+                                    <span class="font-medium">Equipotencialização</span>
+                                    <p class="text-sm text-gray-600">Conexão equipotencial de todas as massas metálicas</p>
+                                </div>
+                            </label>
+                        </div>
+                    </div>
+                    
+                    <div class="border-l-4 border-green-500 pl-6">
+                        <h3 class="text-lg font-semibold mb-4">Condutores e Instalação</h3>
+                        <div class="space-y-3">
+                            <label class="flex items-start space-x-3 cursor-pointer">
+                                <input type="checkbox" class="mt-1 w-5 h-5 text-blue-600 rounded">
+                                <div>
+                                    <span class="font-medium">Seção adequada dos condutores</span>
+                                    <p class="text-sm text-gray-600">Condutores dimensionados conforme capacidade de condução e queda de tensão</p>
+                                </div>
+                            </label>
+                            
+                            <label class="flex items-start space-x-3 cursor-pointer">
+                                <input type="checkbox" class="mt-1 w-5 h-5 text-blue-600 rounded">
+                                <div>
+                                    <span class="font-medium">Identificação dos circuitos</span>
+                                    <p class="text-sm text-gray-600">Todas as linha elétricas identificadas por cores ou números</p>
+                                </div>
+                            </label>
+                            
+                            <label class="flex items-start space-x-3 cursor-pointer">
+                                <input type="checkbox" class="mt-1 w-5 h-5 text-blue-600 rounded">
+                                <div>
+                                    <span class="font-medium">Isolamento correto</span>
+                                    <p class="text-sm text-gray-600">Nível de isolamento adequado para a tensão nominal</p>
+                                </div>
+                            </label>
+                            
+                            <label class="flex items-start space-x-3 cursor-pointer">
+                                <input type="checkbox" class="mt-1 w-5 h-5 text-blue-600 rounded">
+                                <div>
+                                    <span class="font-medium">Proteção mecânica</span>
+                                    <p class="text-sm text-gray-600">Condutores protegidos contra danos mecânicos</p>
+                                </div>
+                            </label>
+                        </div>
+                    </div>
+                    
+                    <div class="border-l-4 border-yellow-500 pl-6">
+                        <h3 class="text-lg font-semibold mb-4">Quadro de Distribuição</h3>
+                        <div class="space-y-3">
+                            <label class="flex items-start space-x-3 cursor-pointer">
+                                <input type="checkbox" class="mt-1 w-5 h-5 text-blue-600 rounded">
+                                <div>
+                                    <span class="font-medium">Quadro adequadamente dimensionado</span>
+                                    <p class="text-sm text-gray-600">Espaço suficiente para dispositivos e futuras ampliações</p>
+                                </div>
+                            </label>
+                            
+                            <label class="flex items-start space-x-3 cursor-pointer">
+                                <input type="checkbox" class="mt-1 w-5 h-5 text-blue-600 rounded">
+                                <div>
+                                    <span class="font-medium">Identificação dos circuitos no quadro</span>
+                                    <p class="text-sm text-gray-600">Todos os disjuntores devidamente identificados</p>
+                                </div>
+                            </label>
+                            
+                            <label class="flex items-start space-x-3 cursor-pointer">
+                                <input type="checkbox" class="mt-1 w-5 h-5 text-blue-600 rounded">
+                                <div>
+                                    <span class="font-medium">Barramento de neutro e proteção</span>
+                                    <p class="text-sm text-gray-600">Barramentos adequados para neutro e condutor de proteção</p>
+                                </div>
+                            </label>
+                        </div>
+                    </div>
+                    
+                    <div class="border-l-4 border-red-500 pl-6">
+                        <h3 class="text-lg font-semibold mb-4">Pontos de Utilização</h3>
+                        <div class="space-y-3">
+                            <label class="flex items-start space-x-3 cursor-pointer">
+                                <input type="checkbox" class="mt-1 w-5 h-5 text-blue-600 rounded">
+                                <div>
+                                    <span class="font-medium">Tomadas com proteção adequada</span>
+                                    <p class="text-sm text-gray-600">Tomadas com condutor de proteção (PE) conectado</p>
+                                </div>
+                            </label>
+                            
+                            <label class="flex items-start space-x-3 cursor-pointer">
+                                <input type="checkbox" class="mt-1 w-5 h-5 text-blue-600 rounded">
+                                <div>
+                                    <span class="font-medium">Pontos de iluminação adequados</span>
+                                    <p class="text-sm text-gray-600">Quantidade e posicionamento conforme necessidades do ambiente</p>
+                                </div>
+                            </label>
+                            
+                            <label class="flex items-start space-x-3 cursor-pointer">
+                                <input type="checkbox" class="mt-1 w-5 h-5 text-blue-600 rounded">
+                                <div>
+                                    <span class="font-medium">Circuitos específicos para cargas especiais</span>
+                                    <p class="text-sm text-gray-600">Chuveiros, ar-condicionado e outros equipamentos em circuitos próprios</p>
+                                </div>
+                            </label>
+                        </div>
+                    </div>
+                    
+                    <div class="mt-8 p-4 bg-green-50 rounded-lg border border-green-200">
+                        <div class="flex items-center justify-between">
+                            <span class="font-semibold">Progresso do Checklist</span>
+                            <span id="progresso-checklist" class="text-green-600 font-bold">0%</span>
+                        </div>
+                        <div class="w-full bg-gray-200 rounded-full h-3 mt-2">
+                            <div id="barra-progresso" class="bg-green-600 h-3 rounded-full transition-all duration-300" style="width: 0%"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Projeto Rápido -->
+        <div id="projeto" class="tab-content">
+            <div class="bg-white rounded-lg shadow-lg p-6 mb-6">
+                <h2 class="text-2xl font-bold mb-6 text-blue-800 flex items-center">
+                    <i class="fas fa-home mr-3"></i>Projeto Rápido Residencial
+                </h2>
+                
+                <div class="grid md:grid-cols-2 gap-8">
+                    <div>
+                        <h3 class="text-lg font-semibold mb-4">Selecionar Ambientes</h3>
+                        <div class="space-y-3">
+                            <label class="flex items-center space-x-3 cursor-pointer p-3 border rounded-lg hover:bg-blue-50">
+                                <input type="checkbox" class="w-5 h-5 text-blue-600 rounded" value="sala" onchange="atualizarProjeto()">
+                                <i class="fas fa-couch text-blue-600"></i>
+                                <span>Sala de Estar (20m²)</span>
+                            </label>
+                            
+                            <label class="flex items-center space-x-3 cursor-pointer p-3 border rounded-lg hover:bg-blue-50">
+                                <input type="checkbox" class="w-5 h-5 text-blue-600 rounded" value="quarto" onchange="atualizarProjeto()">
+                                <i class="fas fa-bed text-blue-600"></i>
+                                <span>Quarto (12m²)</span>
+                            </label>
+                            
+                            <label class="flex items-center space-x-3 cursor-pointer p-3 border rounded-lg hover:bg-blue-50">
+                                <input type="checkbox" class="w-5 h-5 text-blue-600 rounded" value="cozinha" onchange="atualizarProjeto()">
+                                <i class="fas fa-utensils text-blue-600"></i>
+                                <span>Cozinha (10m²)</span>
+                            </label>
+                            
+                            <label class="flex items-center space-x-3 cursor-pointer p-3 border rounded-lg hover:bg-blue-50">
+                                <input type="checkbox" class="w-5 h-5 text-blue-600 rounded" value="banheiro" onchange="atualizarProjeto()">
+                                <i class="fas fa-bath text-blue-600"></i>
+                                <span>Banheiro (6m²)</span>
+                            </label>
+                            
+                            <label class="flex items-center space-x-3 cursor-pointer p-3 border rounded-lg hover:bg-blue-50">
+                                <input type="checkbox" class="w-5 h-5 text-blue-600 rounded" value="area-servico" onchange="atualizarProjeto()">
+                                <i class="fas fa-tshirt text-blue-600"></i>
+                                <span>Área de Serviço (4m²)</span>
+                            </label>
+                        </div>
+                        
+                        <button onclick="gerarProjetoCompleto()" class="w-full mt-6 bg-green-600 text-white py-3 rounded-lg hover:bg-green-700 transition font-semibold">
+                            <i class="fas fa-file-alt mr-2"></i>Gerar Projeto Completo
+                        </button>
+                    </div>
+                    
+                    <div>
+                        <h3 class="text-lg font-semibold mb-4">Circuitos Recomendados</h3>
+                        <div id="circuitos-projeto" class="space-y-3 max-h-96 overflow-y-auto">
+                            <p class="text-gray-600 text-center py-8">Selecione os ambientes para ver as recomendações</p>
+                        </div>
+                        
+                        <div id="resumo-projeto" class="mt-6 p-4 bg-blue-50 rounded-lg border border-blue-200" style="display: none;">
+                            <h4 class="font-semibold mb-2">Resumo do Projeto</h4>
+                            <div class="text-sm space-y-1">
+                                <p>Total de Circuitos: <span id="projeto-total-circuitos">0</span></p>
+                                <p>Potência Total: <span id="projeto-potencia-total">0</span> W</p>
+                                <p>Corrente Total: <span id="projeto-corrente-total">0</span> A</p>
+                                <p>Disjuntor Geral Recomendado: <span id="projeto-disjuntor-geral">-</span> A</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Dados das tabelas NBR 5410
+        const tabelasNBR = {
+            fatoresAgrupamento: {
+                1: 1.00, 2: 0.80, 3: 0.70, 4: 0.65, 5: 0.60, 6: 0.57,
+                9: 0.54, 12: 0.50, 16: 0.45, 20: 0.41
+            },
+            capacidadeConducao: {
+                'A1': {
+                    1.5: 17.5, 2.5: 24, 4: 32, 6: 41, 10: 57, 16: 76, 25: 101, 35: 125, 50: 151
+                },
+                'A2': {
+                    1.5: 17.5, 2.5: 24, 4: 32, 6: 41, 10: 57, 16: 76, 25: 101, 35: 125, 50: 151
+                },
+                'B1': {
+                    1.5: 21, 2.5: 29, 4: 38, 6: 47, 10: 63, 16: 85, 25: 112, 35: 138, 50: 168
+                },
+                'B2': {
+                    1.5: 21, 2.5: 29, 4: 38, 6: 47, 10: 63, 16: 85, 25: 112, 35: 138, 50: 168
+                },
+                'C': {
+                    1.5: 24, 2.5: 32, 4: 42, 6: 54, 10: 75, 16: 101, 25: 133, 35: 164, 50: 198
+                },
+                'D': {
+                    1.5: 29, 2.5: 38, 4: 49, 6: 63, 10: 86, 16: 115, 25: 149, 35: 185, 50: 225
+                }
+            },
+            secoes: [1.5, 2.5, 4, 6, 10, 16, 25, 35, 50],
+            resistividade: 0.0175, // Ω.mm²/m (cobre a 70°C)
+            disjuntoresPadrao: [10, 15, 20, 25, 32, 40, 50, 63, 80, 100, 125]
+        };
+
+        let circuitos = [];
+        let graficoSecoesInstance = null;
+        
+        // Sistema de abas
+        function showTab(tabName) {
+            // Esconder todas as abas
+            document.querySelectorAll('.tab-content').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            
+            // Remover classe ativa de todos os botões
+            document.querySelectorAll('.tab-button').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            
+            // Mostrar aba selecionada
+            document.getElementById(tabName).classList.add('active');
+            
+            // Ativar botão correspondente
+            event.target.classList.add('active');
+        }
+
+        // Atualizar potência default baseado no tipo de carga
+        function atualizarPotenciaDefault() {
+            const tipo = document.getElementById('tipo-carga').value;
+            const potenciaInput = document.getElementById('potencia');
+            const quantidadeInput = document.getElementById('quantidade-receptores');
+            
+            const potenciasPadrao = {
+                'iluminacao': 100,
+                'tomadas': 600,
+                'chuveiro': 5500,
+                'ar-condicionado': 3000,
+                'forno': 1200,
+                'personalizado': 0
+            };
+            
+            if (potenciasPadrao[tipo] !== undefined) {
+                potenciaInput.value = potenciasPadrao[tipo];
+                quantidadeInput.value = 1;
+                calcularPotenciaTotal();
+            }
+        }
+
+        // Calcular potência total baseado na quantidade de receptores
+        function calcularPotenciaTotal() {
+            const potenciaUnitaria = parseFloat(document.getElementById('potencia').value) || 0;
+            const quantidade = parseInt(document.getElementById('quantidade-receptores').value) || 1;
+            const tipo = document.getElementById('tipo-carga').value;
+            
+            let potenciaTotal = potenciaUnitaria;
+            
+            // Para tomadas, aplicar fator de demanda
+            if (tipo === 'tomadas' && quantidade > 1) {
+                // Primeira tomada 100%, demais com fator de demanda
+                potenciaTotal = potenciaUnitaria + (potenciaUnitaria * (quantidade - 1) * 0.5);
+            } else if (tipo === 'iluminacao') {
+                potenciaTotal = potenciaUnitaria * quantidade;
+            }
+            
+            // Atualizar campo de potência se necessário
+            if (tipo === 'tomadas' || tipo === 'iluminacao') {
+                document.getElementById('potencia').value = Math.round(potenciaTotal);
+            }
+        }
+
+        // Calculadora de cabos aprimorada
+        function calcularCabo() {
+            const tipo = document.getElementById('tipo-carga').value;
+            const potencia = parseFloat(document.getElementById('potencia').value);
+            const quantidade = parseInt(document.getElementById('quantidade-receptores').value);
+            const tensao = parseFloat(document.getElementById('tensao').value);
+            const distancia = parseFloat(document.getElementById('distancia').value);
+            const tipoInstalacao = document.getElementById('instalacao').value;
+            const numCabos = parseInt(document.getElementById('agrupamento').value);
+            
+            if (!potencia || !tensao || !distancia) {
+                alert('Por favor, preencha todos os campos obrigatórios.');
+                return;
+            }
+            
+            // Determinar fator de potência baseado no tipo
+            let fatorPotencia;
+            switch(tipo) {
+                case 'iluminacao': fatorPotencia = 1.0; break;
+                case 'chuveiro': fatorPotencia = 1.0; break;
+                case 'ar-condicionado': fatorPotencia = 0.8; break;
+                default: fatorPotencia = 0.9;
+            }
+            
+            // Calcular corrente
+            const corrente = potencia / (tensao * fatorPotencia);
+            
+            // Aplicar fator de agrupamento
+            const fatorAgrupamento = tabelasNBR.fatoresAgrupamento[numCabos] || 0.41;
+            const correnteCorrigida = corrente / fatorAgrupamento;
+            
+            // Determinar seção mínima por capacidade
+            const tipoMetodo = tipoInstalacao.substring(0, 2);
+            const capacidades = tabelasNBR.capacidadeConducao[tipoMetodo] || tabelasNBR.capacidadeConducao['A1'];
+            
+            let secaoCapacidade = null;
+            for (let secao of tabelasNBR.secoes) {
+                if (capacidades[secao] >= correnteCorrigida) {
+                    secaoCapacidade = secao;
+                    break;
+                }
+            }
+            
+            // Determinar seção mínima por norma
+            let secaoMinimaNorma;
+            if (tipo === 'iluminacao') {
+                secaoMinimaNorma = 1.5;
+            } else {
+                secaoMinimaNorma = 2.5;
+            }
+            
+            // Verificar queda de tensão para diferentes seções
+            const secoesParaTestar = [secaoMinimaNorma, secaoCapacidade, 4, 6, 10].filter(s => s).sort((a, b) => a - b);
+            const resultadosQueda = [];
+            
+            for (let secao of [...new Set(secoesParaTestar)]) {
+                const quedaTensao = (2 * tabelasNBR.resistividade * distancia * corrente) / secao;
+                const quedaPercentual = (quedaTensao / tensao) * 100;
+                resultadosQueda.push({secao, quedaPercentual, adequada: quedaPercentual <= 4});
+            }
+            
+            // Escolher seção recomendada
+            const secaoRecomendada = resultadosQueda.find(r => r.adequada)?.secao || 
+                                   Math.max(secaoCapacidade || secaoMinimaNorma, secaoMinimaNorma);
+            
+            // Calcular disjuntor ideal
+            const correnteDisjuntor = corrente * 1.25; // Fator de segurança 125%
+            let disjuntorIdeal = tabelasNBR.disjuntoresPadrao.find(d => d >= correnteDisjuntor);
+            if (!disjuntorIdeal) {
+                disjuntorIdeal = Math.ceil(correnteDisjuntor / 10) * 10;
+            }
+            
+            // Verificar se seção suporta o disjuntor
+            const capacidadeSecaoRecomendada = capacidades[secaoRecomendada];
+            const secaoFinal = capacidadeSecaoRecomendada >= (disjuntorIdeal * fatorAgrupamento) ? 
+                             secaoRecomendada : 
+                             tabelasNBR.secoes.find(s => capacidades[s] >= (disjuntorIdeal * fatorAgrupamento));
+            
+            // Exibir resultados
+            exibirResultados({
+                tipo,
+                quantidade,
+                potencia,
+                tensao,
+                corrente,
+                fatorPotencia,
+                fatorAgrupamento,
+                correnteCorrigida,
+                disjuntorIdeal,
+                secaoRecomendada: secaoFinal,
+                capacidade: capacidades[secaoFinal],
+                resultadosQueda,
+                distancia
+            });
+            
+            // Atualizar gráfico
+            atualizarGraficoSecoes(resultadosQueda);
+        }
+
+        function exibirResultados(dados) {
+            const resultadosDiv = document.getElementById('resultados');
+            const quedaSecaoFinal = dados.resultadosQueda.find(r => r.secao === dados.secaoRecomendada);
+            
+            resultadosDiv.innerHTML = `
+                <div class="grid md:grid-cols-2 gap-6">
+                    <div class="space-y-3">
+                        <h4 class="font-semibold text-lg border-b pb-2">Dados Calculados</h4>
+                        
+                        <div class="flex justify-between border-b pb-2">
+                            <span class="font-medium">Tipo de carga:</span>
+                            <span class="text-blue-600 font-bold capitalize">${dados.tipo}</span>
+                        </div>
+                        
+                        <div class="flex justify-between border-b pb-2">
+                            <span class="font-medium">Quantidade de pontos:</span>
+                            <span class="text-blue-600 font-bold">${dados.quantidade}</span>
+                        </div>
+                        
+                        <div class="flex justify-between border-b pb-2">
+                            <span class="font-medium">Potência total:</span>
+                            <span class="text-blue-600 font-bold">${dados.potencia} W</span>
+                        </div>
+                        
+                        <div class="flex justify-between border-b pb-2">
+                            <span class="font-medium">Corrente calculada:</span>
+                            <span class="text-blue-600 font-bold">${dados.corrente.toFixed(2)} A</span>
+                        </div>
+                        
+                        <div class="flex justify-between border-b pb-2">
+                            <span class="font-medium">Fator de agrupamento:</span>
+                            <span class="text-blue-600 font-bold">${dados.fatorAgrupamento}</span>
+                        </div>
+                        
+                        <div class="flex justify-between border-b pb-2">
+                            <span class="font-medium">Corrente corrigida:</span>
+                            <span class="text-blue-600 font-bold">${dados.correnteCorrigida.toFixed(2)} A</span>
+                        </div>
+                    </div>
+                    
+                    <div class="space-y-3">
+                        <h4 class="font-semibold text-lg border-b pb-2">Dimensionamento Final</h4>
+                        
+                        <div class="bg-green-50 p-4 rounded-lg border border-green-200">
+                            <div class="flex justify-between items-center mb-2">
+                                <span class="font-medium">Seção recomendada:</span>
+                                <span class="text-green-600 font-bold text-xl">${dados.secaoRecomendada} mm²</span>
+                            </div>
+                            <p class="text-sm text-green-700">
+                                <i class="fas fa-info-circle mr-1"></i>
+                                Capacidade: ${dados.capacidade}A
+                            </p>
+                        </div>
+                        
+                        <div class="bg-blue-50 p-4 rounded-lg border border-blue-200">
+                            <div class="flex justify-between items-center mb-2">
+                                <span class="font-medium">Disjuntor ideal:</span>
+                                <span class="text-blue-600 font-bold text-xl">${dados.disjuntorIdeal} A</span>
+                            </div>
+                            <p class="text-sm text-blue-700">
+                                <i class="fas fa-shield-alt mr-1"></i>
+                                Proteção adequada para ${dados.corrente.toFixed(2)}A
+                            </p>
+                        </div>
+                        
+                        <div class="flex justify-between border-b pb-2">
+                            <span class="font-medium">Queda de tensão:</span>
+                            <span class="${quedaSecaoFinal.adequada ? 'text-green-600' : 'text-red-600'} font-bold">
+                                ${quedaSecaoFinal.quedaPercentual.toFixed(2)}%
+                            </span>
+                        </div>
+                        
+                        <div class="mt-4 p-3 rounded-lg ${quedaSecaoFinal.adequada ? 'bg-green-50 border border-green-200' : 'bg-red-50 border border-red-200'}">
+                            <p class="text-sm ${quedaSecaoFinal.adequada ? 'text-green-700' : 'text-red-700'}">
+                                <i class="fas ${quedaSecaoFinal.adequada ? 'fa-check-circle' : 'fa-exclamation-triangle'} mr-2"></i>
+                                ${quedaSecaoFinal.adequada ? 'Instalação conforme NBR 5410' : 'Atenção: Queda de tensão acima do recomendado'}
+                            </p>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="mt-6 p-4 bg-gray-50 rounded-lg">
+                    <h4 class="font-semibold mb-3">Lista de Materiais</h4>
+                    <div class="grid md:grid-cols-2 gap-4 text-sm">
+                        <div>
+                            <strong>Condutores:</strong>
+                            <ul class="mt-1 space-y-1">
+                                <li>• Cabo ${dados.secaoRecomendada}mm² - ${Math.ceil(dados.distancia * 1.1)}m</li>
+                                <li>• Condutor terra ${dados.secaoRecomendada}mm² - ${Math.ceil(dados.distancia * 1.1)}m</li>
+                            </ul>
+                        </div>
+                        <div>
+                            <strong>Proteção:</strong>
+                            <ul class="mt-1 space-y-1">
+                                <li>• Disjuntor ${dados.disjuntorIdeal}A</li>
+                                <li>• DR 30mA (se necessário)</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function atualizarGraficoSecoes(resultados) {
+            const ctx = document.getElementById('graficoSecoes').getContext('2d');
+            
+            if (graficoSecoesInstance) {
+                graficoSecoesInstance.destroy();
+            }
+            
+            const cores = resultados.map(r => r.adequada ? '#10B981' : '#EF4444');
+            
+            graficoSecoesInstance = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: resultados.map(r => `${r.secao}mm²`),
+                    datasets: [{
+                        label: 'Queda de Tensão (%)',
+                        data: resultados.map(r => r.quedaPercentual.toFixed(2)),
+                        backgroundColor: cores,
+                        borderColor: cores,
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        title: {
+                            display: true,
+                            text: 'Comparação de Queda de Tensão por Seção'
+                        },
+                        legend: {
+                            display: false
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            max: Math.max(6, Math.max(...resultados.map(r => r.quedaPercentual)) * 1.2),
+                            title: {
+                                display: true,
+                                text: 'Queda de Tensão (%)'
+                            },
+                            ticks: {
+                                callback: function(value) {
+                                    return value + '%';
+                                }
+                            }
+                        },
+                        x: {
+                            title: {
+                                display: true,
+                                text: 'Seção do Condutor'
+                            }
+                        }
+                    },
+                    plugins: {
+                        annotation: {
+                            annotations: {
+                                line1: {
+                                    type: 'line',
+                                    yMin: 4,
+                                    yMax: 4,
+                                    borderColor: 'red',
+                                    borderWidth: 2,
+                                    borderDash: [6, 6],
+                                    label: {
+                                        display: true,
+                                        content: 'Limite NBR (4%)',
+                                        position: 'end'
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // Simulador de quadro
+        function preencherPotenciaCircuito() {
+            const tipo = document.getElementById('tipo-circuito').value;
+            const potenciaInput = document.getElementById('potencia-circuito');
+            
+            const potenciasPadrao = {
+                'iluminacao': 600,
+                'tomadas': 1200,
+                'chuveiro': 5500,
+                'ar-condicionado': 3000,
+                'geladeira': 400,
+                'microondas': 1200
+            };
+            
+            if (potenciasPadrao[tipo]) {
+                potenciaInput.value = potenciasPadrao[tipo];
+            }
+        }
+
+        function adicionarCircuito() {
+            const nome = document.getElementById('nome-circuito').value;
+            const tipo = document.getElementById('tipo-circuito').value;
+            const potencia = parseFloat(document.getElementById('potencia-circuito').value);
+            const tensao = parseFloat(document.getElementById('tensao-circuito').value);
+            
+            if (!nome || !tipo || !potencia || !tensao) {
+                alert('Por favor, preencha todos os campos.');
+                return;
+            }
+            
+            const corrente = potencia / (tensao * 0.9);
+            let disjuntor = tabelasNBR.disjuntoresPadrao.find(d => d >= corrente * 1.25);
+            if (!disjuntor) {
+                disjuntor = Math.ceil(corrente * 1.25 / 5) * 5;
+            }
+            
+            // Seção mínima baseada no tipo
+            let secaoMinima;
+            if (tipo === 'iluminacao') {
+                secaoMinima = 1.5;
+            } else if (potencia <= 1200) {
+                secaoMinima = 2.5;
+            } else if (potencia <= 3000) {
+                secaoMinima = 4;
+            } else {
+                secaoMinima = 6;
+            }
+            
+            const circuito = {
+                id: Date.now(),
+                nome,
+                tipo,
+                potencia,
+                tensao,
+                corrente: corrente.toFixed(2),
+                disjuntor,
+                secao: secaoMinima
+            };
+            
+            circuitos.push(circuito);
+            atualizarListaCircuitos();
+            atualizarResumoQuadro();
+            
+            // Limpar formulário
+            document.getElementById('nome-circuito').value = '';
+            document.getElementById('potencia-circuito').value = '';
+        }
+
+        function atualizarListaCircuitos() {
+            const lista = document.getElementById('lista-circuitos');
+            
+            if (circuitos.length === 0) {
+                lista.innerHTML = '<p class="text-gray-600 text-center py-8">Nenhum circuito adicionado</p>';
+                return;
+            }
+            
+            lista.innerHTML = circuitos.map(circuito => `
+                <div class="bg-gray-50 p-4 rounded-lg border">
+                    <div class="flex justify-between items-start">
+                        <div class="flex-1">
+                            <h4 class="font-semibold text-blue-800">${circuito.nome}</h4>
+                            <div class="text-sm text-gray-600 mt-1">
+                                <p>Potência: ${circuito.potencia}W | Tensão: ${circuito.tensao}V</p>
+                                <p>Corrente: ${circuito.corrente}A | Disjuntor: ${circuito.disjuntor}A</p>
+                                <p>Seção: ${circuito.secao}mm²</p>
+                            </div>
+                        </div>
+                        <button onclick="removerCircuito(${circuito.id})" class="text-red-500 hover:text-red-700">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function removerCircuito(id) {
+            circuitos = circuitos.filter(c => c.id !== id);
+            atualizarListaCircuitos();
+            atualizarResumoQuadro();
+        }
+
+        function atualizarResumoQuadro() {
+            const corrente127 = circuitos.filter(c => c.tensao === 127).reduce((sum, c) => sum + parseFloat(c.corrente), 0);
+            const corrente220 = circuitos.filter(c => c.tensao === 220).reduce((sum, c) => sum + parseFloat(c.corrente), 0);
+            const potenciaTotal = circuitos.reduce((sum, c) => sum + c.potencia, 0);
+            
+            document.getElementById('total-circuitos').textContent = circuitos.length;
+            document.getElementById('corrente-127').textContent = corrente127.toFixed(2);
+            document.getElementById('corrente-220').textContent = corrente220.toFixed(2);
+            document.getElementById('potencia-total').textContent = potenciaTotal;
+        }
+
+        // Checklist
+        function atualizarProgressoChecklist() {
+            const checkboxes = document.querySelectorAll('#checklist input[type="checkbox"]');
+            const marcados = document.querySelectorAll('#checklist input[type="checkbox"]:checked');
+            const progresso = (marcados.length / checkboxes.length) * 100;
+            
+            document.getElementById('progresso-checklist').textContent = Math.round(progresso) + '%';
+            document.getElementById('barra-progresso').style.width = progresso + '%';
+        }
+
+        // Adicionar event listeners para checkboxes
+        document.addEventListener('DOMContentLoaded', function() {
+            document.querySelectorAll('#checklist input[type="checkbox"]').forEach(checkbox => {
+                checkbox.addEventListener('change', atualizarProgressoChecklist);
+            });
+        });
+
+        // Projeto Rápido
+        function atualizarProjeto() {
+            const ambientesSelecionados = document.querySelectorAll('input[type="checkbox"]:checked');
+            const circuitosDiv = document.getElementById('circuitos-projeto');
+            const resumoDiv = document.getElementById('resumo-projeto');
+            
+            if (ambientesSelecionados.length === 0) {
+                circuitosDiv.innerHTML = '<p class="text-gray-600 text-center py-8">Selecione os ambientes para ver as recomendações</p>';
+                resumoDiv.style.display = 'none';
+                return;
+            }
+            
+            const circuitosRecomendados = [];
+            let potenciaTotal = 0;
+            
+            ambientesSelecionados.forEach(checkbox => {
+                const ambiente = checkbox.value;
+                const circuitosAmbiente = obterCircuitosAmbiente(ambiente);
+                circuitosRecomendados.push(...circuitosAmbiente);
+                potenciaTotal += circuitosAmbiente.reduce((sum, c) => sum + c.potencia, 0);
+            });
+            
+            circuitosDiv.innerHTML = circuitosRecomendados.map(circuito => `
+                <div class="bg-blue-50 p-3 rounded-lg border border-blue-200">
+                    <div class="flex justify-between items-center">
+                        <div>
+                            <h4 class="font-semibold text-blue-800">${circuito.nome}</h4>
+                            <p class="text-sm text-gray-600">${circuito.potencia}W - ${circuito.tensao}V - Disjuntor ${circuito.disjuntor}A</p>
+                        </div>
+                        <span class="text-blue-600 font-bold">${circuito.secao}mm²</span>
+                    </div>
+                </div>
+            `).join('');
+            
+            const correnteTotal = potenciaTotal / (220 * 0.9);
+            const disjuntorGeral = tabelasNBR.disjuntoresPadrao.find(d => d >= correnteTotal * 1.25) || Math.ceil(correnteTotal * 1.25 / 10) * 10;
+            
+            document.getElementById('projeto-total-circuitos').textContent = circuitosRecomendados.length;
+            document.getElementById('projeto-potencia-total').textContent = potenciaTotal;
+            document.getElementById('projeto-corrente-total').textContent = correnteTotal.toFixed(2);
+            document.getElementById('projeto-disjuntor-geral').textContent = disjuntorGeral;
+            
+            resumoDiv.style.display = 'block';
+        }
+
+        function obterCircuitosAmbiente(ambiente) {
+            const circuitosPorAmbiente = {
+                'sala': [
+                    {nome: 'Iluminação Sala', potencia: 600, tensao: 127, disjuntor: 10, secao: 1.5},
+                    {nome: 'Tomadas Sala', potencia: 1200, tensao: 127, disjuntor: 15, secao: 2.5}
+                ],
+                'quarto': [
+                    {nome: 'Iluminação Quarto', potencia: 400, tensao: 127, disjuntor: 10, secao: 1.5},
+                    {nome: 'Tomadas Quarto', potencia: 800, tensao: 127, disjuntor: 10, secao: 2.5}
+                ],
+                'cozinha': [
+                    {nome: 'Iluminação Cozinha', potencia: 400, tensao: 127, disjuntor: 10, secao: 1.5},
+                    {nome: 'Tomadas Cozinha', potencia: 2400, tensao: 220, disjuntor: 15, secao: 2.5},
+                    {nome: 'Forno/Microondas', potencia: 3000, tensao: 220, disjuntor: 20, secao: 4}
+                ],
+                'banheiro': [
+                    {nome: 'Iluminação Banheiro', potencia: 200, tensao: 127, disjuntor: 10, secao: 1.5},
+                    {nome: 'Tomada Banheiro', potencia: 600, tensao: 127, disjuntor: 10, secao: 2.5},
+                    {nome: 'Chuveiro', potencia: 5500, tensao: 220, disjuntor: 32, secao: 6}
+                ],
+                'area-servico': [
+                    {nome: 'Iluminação Área Serviço', potencia: 200, tensao: 127, disjuntor: 10, secao: 1.5},
+                    {nome: 'Tomada Área Serviço', potencia: 1200, tensao: 220, disjuntor: 15, secao: 2.5}
+                ]
+            };
+            
+            return circuitosPorAmbiente[ambiente] || [];
+        }
+
+        function gerarProjetoCompleto() {
+            const ambientesSelecionados = document.querySelectorAll('input[type="checkbox"]:checked');
+            
+            if (ambientesSelecionados.length === 0) {
+                alert('Selecione pelo menos um ambiente para gerar o projeto.');
+                return;
+            }
+            
+            let relatorio = 'PROJETO ELÉTRICO RESIDENCIAL - EletriCalc BR\n';
+            relatorio += '=' .repeat(50) + '\n\n';
+            relatorio += 'AMBIENTES SELECIONADOS:\n';
+            
+            let totalCircuitos = 0;
+            let potenciaTotal = 0;
+            
+            ambientesSelecionados.forEach(checkbox => {
+                const nomeAmbiente = checkbox.parentElement.textContent.trim();
+                const circuitosAmbiente = obterCircuitosAmbiente(checkbox.value);
+                
+                relatorio += `\n${nomeAmbiente.toUpperCase()}\n`;
+                relatorio += '-'.repeat(30) + '\n';
+                
+                circuitosAmbiente.forEach(circuito => {
+                    relatorio += `• ${circuito.nome}: ${circuito.potencia}W - ${circuito.tensao}V - Disjuntor ${circuito.disjuntor}A - Cabo ${circuito.secao}mm²\n`;
+                    totalCircuitos++;
+                    potenciaTotal += circuito.potencia;
+                });
+            });
+            
+            const correnteTotal = potenciaTotal / (220 * 0.9);
+            const disjuntorGeral = tabelasNBR.disjuntoresPadrao.find(d => d >= correnteTotal * 1.25) || Math.ceil(correnteTotal * 1.25 / 10) * 10;
+            
+            relatorio += '\n' + '='.repeat(50) + '\n';
+            relatorio += 'RESUMO DO PROJETO\n';
+            relatorio += '='.repeat(50) + '\n';
+            relatorio += `Total de Circuitos: ${totalCircuitos}\n`;
+            relatorio += `Potência Total: ${potenciaTotal}W\n`;
+            relatorio += `Corrente Total: ${correnteTotal.toFixed(2)}A\n`;
+            relatorio += `Disjuntor Geral Recomendado: ${disjuntorGeral}A\n\n`;
+            relatorio += 'Projeto gerado conforme NBR 5410\n';
+            relatorio += 'EletriCalc BR - ' + new Date().toLocaleDateString('pt-BR');
+            
+            // Criar e fazer download do arquivo
+            const blob = new Blob([relatorio], { type: 'text/plain' });
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'projeto_eletrico_' + new Date().getTime() + '.txt';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            window.URL.revokeObjectURL(url);
+            
+            alert('Projeto gerado e download iniciado!');
+        }
+    </script>
+</body>
+</html>
